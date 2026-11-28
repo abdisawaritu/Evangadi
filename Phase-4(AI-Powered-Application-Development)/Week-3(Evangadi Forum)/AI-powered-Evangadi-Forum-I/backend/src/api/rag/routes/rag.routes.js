@@ -1,7 +1,7 @@
 import express from "express";
 import { authenticateUser } from "../../../middleware/authentication.js";
+import { ragPdfUpload } from "../rag.upload.config.js";
 import {
-  // other left here also
   listDocumentsController,
   getDocumentMetaController,
   createDocumentController,
@@ -18,6 +18,8 @@ import {
 } from "../validations/rag.validation.js";
 
 const router = express.Router();
+
+// Runs multer for one PDF in the "file" field and maps its errors to 400.
 const uploadSinglePdf = (req, res, next) => {
   ragPdfUpload.single("file")(req, res, (err) => {
     if (err) {
@@ -28,6 +30,10 @@ const uploadSinglePdf = (req, res, next) => {
   });
 };
 
+/**
+ * @route POST /api/rag/documents
+ * @desc Upload a PDF (auth runs before multer so nothing is written for anonymous requests)
+ */
 router.post(
   '/documents',
   authenticateUser,
