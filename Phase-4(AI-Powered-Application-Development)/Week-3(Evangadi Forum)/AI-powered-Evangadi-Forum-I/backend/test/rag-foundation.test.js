@@ -182,18 +182,9 @@ test("documents owned by another user return the same 404 as unknown IDs", async
   });
 });
 
-test("unimplemented endpoints return 501 for owned documents", async () => {
-  await withDatabase(fakeDocumentsTable([]), async () => {
-    for (const { method, suffix, body } of documentRoutes) {
-      const res = await request(method, routePath(5, suffix), { body });
-      assert.equal(res.status, 501, `${method} ${suffix}`);
-      assert.match(res.body.msg, /not implemented yet/);
-    }
-    const list = await request("GET", "/documents");
-    assert.equal(list.status, 501);
-    assert.match(list.body.msg, /not implemented yet/);
-  });
-});
+// The Stage 1 "501 placeholder" test was retired in Stage 6: every endpoint
+// is now implemented and covered by its own file (rag-read, rag-upload,
+// rag-file-delete, rag-search, rag-query).
 
 test("search and query validate their inputs with 400", async () => {
   await withDatabase(failIfCalled, async () => {
@@ -224,14 +215,8 @@ const filesInUploadDir = () =>
   fs.readdirSync(uploadDir, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile()).length;
 
-test("upload middleware accepts a PDF, then the placeholder removes it (501)", async () => {
-  await withDatabase(failIfCalled, async () => {
-    const res = await request("POST", "/documents", { body: pdfForm() });
-    assert.equal(res.status, 501);
-    assert.match(res.body.msg, /not implemented yet/);
-  });
-  assert.equal(filesInUploadDir(), 0);
-});
+// The successful upload path is implemented in Stage 3 and covered by
+// rag-upload.test.js; this file keeps the Stage 1 rejection checks.
 
 test("upload middleware rejects non-PDF, oversized and misnamed uploads with 400", async () => {
   await withDatabase(failIfCalled, async () => {

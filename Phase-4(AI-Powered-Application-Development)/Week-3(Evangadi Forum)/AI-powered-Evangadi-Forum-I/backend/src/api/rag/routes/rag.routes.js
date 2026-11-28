@@ -1,6 +1,6 @@
 import express from "express";
 import { authenticateUser } from "../../../middleware/authentication.js";
-import { ragPdfUpload } from "../rag.upload.config.js";
+import { ragPdfUpload, requireValidPdfUpload } from "../rag.upload.config.js";
 import {
   listDocumentsController,
   getDocumentMetaController,
@@ -32,12 +32,14 @@ const uploadSinglePdf = (req, res, next) => {
 
 /**
  * @route POST /api/rag/documents
- * @desc Upload a PDF (auth runs before multer so nothing is written for anonymous requests)
+ * @desc Upload and process a PDF. Auth runs before multer (nothing is written
+ *       for anonymous requests); the signature check runs before processing.
  */
 router.post(
   '/documents',
   authenticateUser,
   uploadSinglePdf,
+  requireValidPdfUpload,
   createDocumentController,
 );
 

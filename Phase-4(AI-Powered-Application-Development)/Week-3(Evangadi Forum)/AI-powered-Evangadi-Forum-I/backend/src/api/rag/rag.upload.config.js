@@ -3,6 +3,7 @@ import fs from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import multer from 'multer';
+import { BadRequestError } from '../../utils/errors/index.js';
 
 // Backend root folder (this file lives in backend/src/api/rag/).
 const BACKEND_ROOT = path.resolve(
@@ -66,8 +67,84 @@ const pdfFileFilter = (req, file, cb) => {
 export const ragPdfUpload = multer({
   storage,
   fileFilter: pdfFileFilter,
+  // Decode filenames as UTF-8 so non-ASCII titles are stored correctly.
+  defParamCharset: 'utf8',
   limits: {
     fileSize: Math.floor(RAG_MAX_UPLOAD_MB * 1024 * 1024),
     files: 1,
   },
 });
+
+/**
+ * Resolve a stored relative path (e.g. "7/1700-abc.pdf") to an absolute path,
+ * refusing anything that would escape the upload root (path traversal).
+ * @param {string} storagePath
+ * @returns {string}
+ */
+export const resolveStoragePath = (storagePath) => {
+  const root = uploadRoot();
+  const absolute = path.resolve(root, String(storagePath));
+  if (!absolute.startsWith(root + path.sep)) {
+    throw new Error('Storage path is outside the RAG upload root');
+  }
+  return absolute;
+};
+
+const PDF_SIGNATURE = '%PDF-';
+
+/**
+ * True when the file starts with the PDF signature bytes "%PDF-".
+ * @param {string} filePath
+ * @returns {Promise<boolean>}
+ */
+export const hasPdfSignature = async (filePath) => {
+  const handle = await fs.open(filePath, 'r');
+  try {
+    const buffer = Buffer.alloc(PDF_SIGNATURE.length);
+    const { bytesRead } = await handle.read(buffer, 0, buffer.length, 0);
+    return (
+      bytesRead === PDF_SIGNATURE.length &&
+      buffer.toString('latin1') === PDF_SIGNATURE
+    );
+  } finally {
+    await handle.close();
+  }
+};
+
+/** Delete an uploaded file, ignoring "already gone" and cleanup errors. */
+export const removeUploadedFile = async (filePath) => {
+  if (!filePath) return;
+  try {
+    await fs.unlink(filePath);
+  } catch (error) {
+    if (error?.code !== 'ENOENT') {
+      console.error('Failed to remove uploaded RAG file:', error.message);
+    }
+  }
+};
+
+/**
+ * Middleware after multer: a file must be present and must really be a PDF
+ * (signature check — filename and MIME type are client-controlled).
+ * Rejected files are removed from disk.
+ */
+export const requireValidPdfUpload = async (req, res, next) => {
+  try {
+    if (!req.file) {
+      throw new BadRequestError('PDF file is required (field name: file)');
+    }
+    let isPdf = false;
+    try {
+      isPdf = await hasPdfSignature(req.file.path);
+    } catch {
+      isPdf = false;
+    }
+    if (!isPdf) {
+      await removeUploadedFile(req.file.path);
+      throw new BadRequestError('Uploaded file is not a valid PDF.');
+    }
+    next();
+  } catch (error) {
+    next(error);
+  }
+};
