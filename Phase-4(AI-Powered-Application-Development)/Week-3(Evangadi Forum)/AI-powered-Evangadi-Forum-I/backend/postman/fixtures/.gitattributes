@@ -1,0 +1,3 @@
+# Test PDFs must be kept byte-for-byte: their internal offsets break if Git
+# converts line endings (core.autocrlf) or strips trailing spaces.
+*.pdf binary

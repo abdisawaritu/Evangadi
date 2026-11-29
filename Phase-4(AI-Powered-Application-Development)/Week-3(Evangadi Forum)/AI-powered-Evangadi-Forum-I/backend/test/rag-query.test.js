@@ -421,7 +421,7 @@ test("documents that are not ready return 400 without Gemini calls", async () =>
     const answerCalls = mockAnswer();
     const res = await ask(5);
     assert.equal(res.status, 400, status);
-    assert.deepEqual(res.body, { msg: `Document is not ready for search (status: ${status}).` });
+    assert.deepEqual(res.body, { msg: `Document is not ready for querying (status: ${status}).` });
     assert.equal(embedCalls.length + answerCalls.length, 0);
   }
 });

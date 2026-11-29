@@ -10,8 +10,22 @@ import cors from "cors";
 const app = express();
 const port = process.env.PORT || 3777;
 
+// CORS: CORS_ORIGINS is a comma-separated allowlist of frontend origins
+// (e.g. the Vite dev server http://localhost:5173). When it is not set, any
+// origin is allowed, as before. Content-Disposition is exposed so the
+// frontend can read the PDF filename from GET /api/rag/documents/:id/file.
+const corsOrigins = (process.env.CORS_ORIGINS || "")
+  .split(",")
+  .map((origin) => origin.trim().replace(/\/+$/, ""))
+  .filter(Boolean);
+
 // Middleware
-app.use(cors());
+app.use(
+  cors({
+    origin: corsOrigins.length > 0 ? corsOrigins : "*",
+    exposedHeaders: ["Content-Disposition"],
+  }),
+);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 

@@ -741,17 +741,23 @@ export function rankChunksBySimilarity(queryEmbedding, chunks, { k, threshold })
  * GET /api/rag/documents/:documentId/search
  * @param {number|string} userId - authenticated user
  * @param {number|string} documentId
- * @param {{ query: string, k?: number }} options
+ * @param {{ query: string, k?: number, purpose?: string }} options
+ *   `purpose` only changes the "not ready" message (default "search";
+ *   the query endpoint passes "querying").
  * @returns {Promise<{ query: string, results: Array<{ chunk_id, chunk_index, score, excerpt, page_start, page_end }> }>}
  * @throws {NotFoundError} missing or foreign document
  * @throws {BadRequestError} document not ready
  * @throws {ServiceUnavailableError} Gemini failure
  */
-export async function searchInDocumentService(userId, documentId, { query, k }) {
+export async function searchInDocumentService(
+  userId,
+  documentId,
+  { query, k, purpose = 'search' },
+) {
   const document = await assertOwnedDocument(userId, documentId);
   if (document.status !== 'ready') {
     throw new BadRequestError(
-      `Document is not ready for search (status: ${document.status}).`,
+      `Document is not ready for ${purpose} (status: ${document.status}).`,
     );
   }
 
@@ -811,6 +817,7 @@ export async function queryDocumentService(userId, documentId, { query }) {
   const { query: question, results } = await searchInDocumentService(userId, documentId, {
     query,
     k: RAG_QUERY_CONTEXT_K,
+    purpose: 'querying',
   });
 
   if (results.length === 0) {

@@ -8,6 +8,11 @@ export const errorHandler = (err, req, res, next) => {
       .json({ msg: 'Duplicate value entered for a unique field' });
   }
 
+  // Malformed JSON request body (raised by express.json()).
+  if (err?.type === 'entity.parse.failed') {
+    return res.status(StatusCodes.BAD_REQUEST).json({ msg: 'Invalid JSON body' });
+  }
+
   if (err instanceof CustomAPIError) {
     return res.status(err.statusCode).json({ msg: err.message });
   }
