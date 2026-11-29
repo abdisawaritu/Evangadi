@@ -43,6 +43,10 @@ that are difficult to associate with the original discussion.
 - **AI Answer Fit:** Request an AI assessment of how well an answer draft
   addresses its question. The assessment is guidance, not grading. Provider
   errors leave the draft available for normal submission.
+- **Knowledge Base (RAG):** Upload private PDFs (up to 10 MB), see their
+  processing status, read them inline, run semantic search inside one PDF, and
+  ask questions answered by AI only from that PDF, with clickable page
+  citations. Other users never see your documents.
 - **Responsive interface:** The frontend uses CSS Modules and shared design
   tokens. Reference designs are under `frontend/ui-designs/`.
 
@@ -60,8 +64,8 @@ that are difficult to associate with the original discussion.
 | Other backend dependencies | `cors`, `dotenv`, `http-status-codes`, `multer`, `pdf-parse` |
 | Development and verification | npm scripts, ESLint, Vite build, Node's built-in test runner, Postman collection |
 
-`multer` and `pdf-parse` are listed as backend dependencies, but document/RAG
-API routes are not currently wired into the backend.
+`multer` (PDF upload) and `pdf-parse` (text extraction) are used by the RAG
+document routes under `/api/rag`.
 
 ## Project Architecture
 
@@ -74,28 +78,37 @@ AI-powered-Evangadi-Forum-I/
 │   ├── db/
 │   │   ├── config.js
 │   │   └── schema.sql
+│   ├── docs/
+│   │   └── RAG_API_FRONTEND_INTEGRATION.md   # RAG API contract
 │   ├── postman/
 │   │   ├── Evangadi_Milestone2_Collection.json
 │   │   ├── Evangadi_Milestone2_Environment.json
-│   │   └── POSTMAN_TESTING_GUIDE.md
+│   │   ├── POSTMAN_TESTING_GUIDE.md
+│   │   ├── Evangadi_RAG_Collection.json
+│   │   ├── Evangadi_RAG_Environment.json
+│   │   ├── RAG_POSTMAN_TESTING_GUIDE.md
+│   │   └── fixtures/          # Synthetic test PDFs for the RAG collection
 │   ├── src/
 │   │   ├── api/
 │   │   │   ├── auth/          # Registration and login
 │   │   │   ├── question/      # Questions, search, similarity, AI assistance
 │   │   │   ├── answer/        # Answer creation
+│   │   │   ├── rag/           # PDF upload/processing, search, grounded query
 │   │   │   └── routes.js
 │   │   ├── middleware/        # JWT, validation, and error handling
 │   │   └── utils/errors/
 │   ├── test/                  # Node test-runner tests
 │   └── index.js               # Express startup and API mount
 └── frontend/
+    ├── docs/
+    │   └── RAG_FRONTEND_IMPLEMENTATION_GUIDE.md
     ├── index.html
     ├── public/
     ├── src/
-    │   ├── components/        # Footer, layout, navigation, route guard
+    │   ├── components/        # Layout, navigation, route guard, Rag* components
     │   ├── contexts/          # AuthContext
-    │   ├── pages/             # Landing, Auth, Dashboard, question flows
-    │   ├── services/          # Shared API client and auth/question/answer APIs
+    │   ├── pages/             # Landing, Auth, Dashboard, question flows, RagDocuments
+    │   ├── services/          # Shared API client and auth/question/answer/rag APIs
     │   ├── styles/            # Shared page-state styles
     │   ├── App.jsx
     │   └── main.jsx
@@ -111,12 +124,14 @@ AI-powered-Evangadi-Forum-I/
   and exposes login, registration, and logout actions.
 - `frontend/src/services/core/api.client.js` configures Axios, adds the stored
   JWT to requests, and handles unauthorized responses.
-- Frontend page components call the question, answer, and authentication
+- Frontend page components call the question, answer, authentication, and RAG
   services rather than calling backend endpoints directly.
-- `backend/index.js` loads environment configuration, verifies a database
-  connection, mounts `/api`, and installs the shared error handler.
-- `backend/src/api/routes.js` mounts the auth, question, and answer routers.
-  Controllers validate request data, call services, and return JSON responses.
+- `backend/index.js` loads environment configuration, configures CORS
+  (`CORS_ORIGINS`), verifies a database connection, mounts `/api`, and installs
+  the shared error handler.
+- `backend/src/api/routes.js` mounts the auth, question, answer, and RAG
+  routers. Controllers validate request data, call services, and return JSON
+  responses.
 
 ### Frontend routes
 
@@ -128,12 +143,14 @@ AI-powered-Evangadi-Forum-I/
 | `/my-questions` | Protected | Signed-in user's questions |
 | `/questions/ask` | Protected | Question creation and Draft Coach |
 | `/question/:questionHash` | Protected | Question, answers, similar questions, Answer Fit |
-| `/rag-documents` | Protected | Placeholder page; document/RAG workflows are not implemented |
+| `/rag-documents` | Protected | Knowledge Base: PDF library, upload, delete, inline reader, semantic search, and Ask with AI with citations |
 
 ## Implemented Milestones
 
-The current source implements the project foundation and the Milestone 2 forum
-workflows:
+The current source implements the project foundation, the Milestone 2 forum
+workflows, and the Milestone 3 Knowledge Base (RAG).
+
+### Foundation and Milestone 2
 
 1. **Project foundation:** React/Vite frontend, Express API, MySQL schema,
    authentication context, route protection, and the shared API client.
@@ -151,6 +168,26 @@ workflows:
 7. **Integration and UI polish:** Error/loading states and API contracts were
    reviewed; the landing and authenticated layouts use a shared responsive
    footer.
+
+### Milestone 3: Knowledge Base (RAG)
+
+1. **Backend (seven endpoints under `/api/rag/documents`):** PDF upload with
+   type, extension, `%PDF-` signature and 10 MB checks; text extraction,
+   chunking, Gemini embeddings and transactional storage; document list and
+   metadata; authenticated PDF streaming; deletion of the document, its chunks,
+   vectors and file; semantic search inside one document; and AI answers
+   grounded only in that document's passages, with citations. All routes
+   enforce document ownership.
+2. **Frontend (`/rag-documents`):** library with loading, empty and error
+   states and READY / PROCESSING / FAILED badges; upload with client-side
+   checks and automatic selection of the new document; inline delete
+   confirmation; inline PDF reader with a Try again action; semantic search
+   result cards (page range, similarity score, excerpt); and Ask with AI using
+   `RagAnswerBody`, with citation chips that open the cited page in the reader.
+3. **Documentation:** API contract in
+   `backend/docs/RAG_API_FRONTEND_INTEGRATION.md`; implementation history,
+   decisions and verification in
+   `frontend/docs/RAG_FRONTEND_IMPLEMENTATION_GUIDE.md`.
 
 ## Backend API
 
@@ -176,21 +213,33 @@ user in.
 | `POST /api/questions/draft-coach` | JWT | Generate question-draft suggestions with `{ "title", "content" }`; the question length rules apply. Returns `data.tips` (3–5 suggestions). |
 | `POST /api/questions/:questionHash/answer-fit` | JWT | Assess an answer draft with `{ "answerText" }`; text must be at least 20 characters. Returns `data.level` (`strong`, `partial`, or `weak`) and `data.note`. |
 | `POST /api/answers` | JWT | Create an answer with `{ "questionId", "content" }`; ID must be positive and content at least 20 characters. Returns `201` with the saved answer in `data`. A user cannot answer their own question. |
+| `POST /api/rag/documents` | JWT | Upload one PDF as `multipart/form-data`, field `file` (PDF MIME type, `.pdf`, `%PDF-` signature, at most 10 MB; at most 20 documents per user). Processes it in the request. Returns `201` with the document; `data.status` is `ready`, or `failed` with an `error_message`. |
+| `GET /api/rag/documents` | JWT | List the user's documents, newest first, in `data`. |
+| `GET /api/rag/documents/:documentId` | JWT | Metadata of one owned document in `data`. |
+| `GET /api/rag/documents/:documentId/file` | JWT | Stream the original PDF (`application/pdf`, inline). |
+| `GET /api/rag/documents/:documentId/search` | JWT | Semantic search inside one ready document. Required `query` (1–2000 characters); optional `k` 1–20 (default 5). Returns `data.results` (`chunk_id`, `chunk_index`, `score`, `excerpt`, `page_start`, `page_end`). |
+| `POST /api/rag/documents/:documentId/query` | JWT | Ask a question with `{ "query" }` (1–2000 characters). Returns `data.answer`, `data.citations` (`ref`, `chunk_index`, `chunk_id`, `page_start`, `page_end`) and `data.chunks_used`; empty `citations` means the document does not cover the question. |
+| `DELETE /api/rag/documents/:documentId` | JWT | Delete an owned document with its chunks, vectors and PDF. Returns `data.id`. |
 | `GET /health` | JWT | Returns a status and timestamp. This health route is authenticated in the current backend. |
 
 Typical status codes include `201` for creation, `400` for validation or
-business-rule errors, `401` for invalid/missing authentication, `404` for a
-missing question, `500` for unhandled server errors, and `503` when a required
-AI service is unavailable. API errors use a JSON object with a `msg` field.
+business-rule errors (including malformed JSON bodies and RAG documents that
+are not ready), `401` for invalid/missing authentication, `404` for a missing
+question or a missing/foreign RAG document, `500` for unhandled server errors,
+and `503` when a required AI service is unavailable. API errors use a JSON
+object with a `msg` field. RAG responses use `snake_case` fields and never
+expose the owner id or server storage path. The full RAG contract is in
+`backend/docs/RAG_API_FRONTEND_INTEGRATION.md`.
 
 ### Database
 
 `backend/db/schema.sql` defines:
 
 - `users`, `questions`, `answers`, and `question_vectors` for the forum.
-- `documents`, `document_chunks`, and `document_chunk_vectors` for a future
-  document/RAG workflow; those tables do not imply that corresponding API
-  functionality is complete.
+- `documents`, `document_chunks`, and `document_chunk_vectors` for the
+  Knowledge Base (RAG): each uploaded PDF, its text chunks with page ranges,
+  and one embedding per chunk. Deleting a document removes its chunks and
+  vectors.
 
 Question records and their vectors are written in one transaction. If embedding
 generation fails, question creation returns an unavailable-service error and
@@ -240,8 +289,8 @@ No seed-data script is included.
 
 ### Configure environment variables
 
-Create `backend/.env` locally. The backend environment example file currently
-does not contain a populated variable list. The following names are read by the
+Create `backend/.env` locally, for example by copying `backend/.env.example`
+(which lists every variable with comments). The following names are read by the
 source; set values for your own machine and never commit credentials:
 
 ```dotenv
@@ -261,13 +310,31 @@ GEMINI_EMBEDDING_MODEL=gemini-embedding-001
 GEMINI_TEXT_MODEL=gemini-3.8-flash
 RECOMMEND_K=5
 RECOMMEND_THRESHOLD=0.75
+
+# Allowed frontend origins (comma-separated); leave empty to allow any origin
+CORS_ORIGINS=http://localhost:5173
+
+# Knowledge Base (RAG)
+RAG_UPLOAD_DIR=uploads/rag
+RAG_MAX_UPLOAD_MB=10
+RAG_CHUNK_CHARS=900
+RAG_CHUNK_OVERLAP=120
+RAG_MAX_CHUNKS_PER_DOC=1000
+RAG_MAX_PDFS_PER_USER=20
+RAG_MIN_TEXT_CHARS=50
+RAG_SEARCH_THRESHOLD=0.45
 ```
 
 The code defaults to MySQL port `8889` if `DB_PORT` is omitted; use the port
 configured by your MySQL installation (commonly `3306`). `PORT` defaults to
 `3777`. `JWT_SECRET` is required. Model and recommendation variables are
-optional and have the defaults shown above. Never put `GEMINI_API_KEY` in the
-frontend environment or commit it to source control.
+optional and have the defaults shown above. The RAG variables are optional
+(defaults: upload folder `uploads/rag` under `backend/`, 10 MB, 1000-character
+chunks with 150 overlap, threshold 0.45). Uploaded PDFs are stored under
+`backend/uploads/`, which is git-ignored. If `CORS_ORIGINS` is set, it must
+include the frontend's origin (Vite normally uses `http://localhost:5173`).
+Never put `GEMINI_API_KEY` in the frontend environment or commit it to source
+control.
 
 Create `frontend/.env` from the provided example and configure the API base URL:
 
@@ -316,9 +383,11 @@ npm test
 ```
 
 The tests cover question creation and transaction failures, answer creation and
-self-answer rejection, API validation/authentication, and AI service response
-handling. The suite uses controlled test dependencies; it does not prove live
-Gemini availability or a complete database-backed browser workflow.
+self-answer rejection, API validation/authentication, AI service response
+handling, and all seven RAG endpoints (upload pipeline, metadata and list, file
+streaming and deletion, semantic search, grounded query). The suite uses
+controlled test dependencies; it does not prove live Gemini availability or a
+complete database-backed browser workflow.
 
 ### Frontend
 
@@ -336,6 +405,12 @@ but Vitest is not included in the frontend dependencies or lockfile. The test
 command therefore cannot currently run without first restoring/configuring the
 test runner. No frontend test files are currently present.
 
+The Knowledge Base UI was verified end to end in a headless browser against the
+running backend, database and Gemini (library states, upload, delete, reader,
+search, Ask with AI with citations, and a Milestone 1/2 regression pass). Those
+verification scripts are not part of the repository; the results are recorded
+in `frontend/docs/RAG_FRONTEND_IMPLEMENTATION_GUIDE.md`.
+
 ### Postman
 
 Import the collection and environment in `backend/postman/`. The guide at
@@ -343,6 +418,12 @@ Import the collection and environment in `backend/postman/`. The guide at
 environment values, expected responses, and test data behavior. The collection
 creates users, questions, and answers that remain in the database; use only a
 disposable development database. Do not put Gemini credentials in Postman.
+
+For the Knowledge Base, import `Evangadi_RAG_Collection.json` and
+`Evangadi_RAG_Environment.json` and follow
+`backend/postman/RAG_POSTMAN_TESTING_GUIDE.md`. It registers two synthetic
+users, uses the PDFs in `backend/postman/fixtures/`, and deletes the documents
+it creates.
 
 ## Known Limitations and Pending Work
 
@@ -356,9 +437,17 @@ disposable development database. Do not put Gemini credentials in Postman.
   10-second Axios default; Draft Coach does not override that frontend default.
 - **Question creation depends on embeddings:** A question is not saved when
   embedding generation fails.
-- **RAG is incomplete:** `/rag-documents` is currently a placeholder page.
-  Although the schema includes document tables and the landing page describes
-  RAG concepts, no document upload, retrieval, or RAG API routes are mounted.
+- **Knowledge Base limitations:**
+  - PDFs are processed during the upload request, so large files keep the
+    upload running for a while (the frontend allows up to 120 seconds).
+  - The reader uses the browser's built-in PDF viewer. Jumping to a cited page
+    works in Chromium-based browsers and Firefox; Safari and mobile browsers
+    may stay on page 1 or not show PDFs inline.
+  - Citations point to a page range, not an exact passage.
+  - The metadata endpoint (`GET /api/rag/documents/:documentId`) is available
+    but not used by the current UI, because the list already returns the same
+    fields.
+  - There is no rate limiting on the Gemini-backed RAG endpoints.
 - **List limits:** Question feeds return at most 100 records; question details
   return at most 100 answers. Pagination is not implemented.
 - **Frontend automated tests:** The Vitest scripts are configured without a
@@ -371,7 +460,7 @@ disposable development database. Do not put Gemini credentials in Postman.
 
 ## Future Development
 
-Milestone 3 is planned, but the repository does not define its detailed scope.
-No Milestone 3 functionality is claimed as implemented here. Confirm its
-requirements before treating the placeholder RAG page or schema tables as
-finished features.
+Milestone 3 (Knowledge Base / RAG) is implemented in both the backend and the
+frontend. Possible next steps include rate limiting for the AI endpoints,
+background processing for large PDF uploads, a frontend automated test setup,
+and resolving the existing frontend lint findings.
