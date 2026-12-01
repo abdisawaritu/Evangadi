@@ -1,5 +1,6 @@
 import { GoogleGenAI, Type } from '@google/genai';
 import { ServiceUnavailableError } from '../../../utils/errors/index.js';
+import { embeddingTimeoutMs, withTimeout } from '../../../utils/with-timeout.js';
 
 // Same model and dimensionality as the Milestone 2 question embeddings
 // (src/api/question/service/vector.service.js), so all vectors are comparable.
@@ -35,11 +36,20 @@ async function requestGeminiEmbeddings(texts, taskType) {
   if (!ai) {
     throw new ServiceUnavailableError('Gemini embedding service is not configured.');
   }
-  const response = await ai.models.embedContent({
-    model: GEMINI_EMBEDDING_MODEL,
-    contents: texts,
-    config: { taskType, outputDimensionality: RAG_EMBEDDING_DIMENSIONS },
-  });
+  const timeoutMs = embeddingTimeoutMs();
+  const response = await withTimeout(
+    ai.models.embedContent({
+      model: GEMINI_EMBEDDING_MODEL,
+      contents: texts,
+      config: {
+        taskType,
+        outputDimensionality: RAG_EMBEDDING_DIMENSIONS,
+        httpOptions: { timeout: timeoutMs },
+      },
+    }),
+    timeoutMs,
+    'Gemini embedding request timed out. Please try again later.',
+  );
   return (response.embeddings ?? []).map((embedding) => embedding?.values);
 }
 

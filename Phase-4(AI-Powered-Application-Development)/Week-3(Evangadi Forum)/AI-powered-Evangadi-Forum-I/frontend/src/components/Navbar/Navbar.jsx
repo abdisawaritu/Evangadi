@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { LIMITS } from "../../lib/limits.js";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Search, LogOut, Sparkles } from "lucide-react";
 import styles from "./Navbar.module.css";
@@ -21,11 +22,7 @@ export default function Navbar({ title, subtitle, user, onLogout }) {
         ) : null}
       </div>
 
-      <NavbarSearch
-        key={location.key}
-        location={location}
-        navigate={navigate}
-      />
+      <NavbarSearch location={location} navigate={navigate} />
 
       <div className={styles.navbar__actions}>
         <div className={styles.navbar__user}>
@@ -61,12 +58,37 @@ export default function Navbar({ title, subtitle, user, onLogout }) {
   );
 }
 
+/** The search text the address stands for. */
+function searchTermFrom(location) {
+  if (location.pathname !== "/dashboard") return "";
+  const params = new URLSearchParams(location.search);
+  return params.get("q") || params.get("semantic") || "";
+}
+
+/**
+ * The input stays mounted, so it keeps focus while results load. Its text
+ * follows the address when the address changes for another reason (a link, the
+ * back button); a search started here leaves the text as typed.
+ */
 function NavbarSearch({ location, navigate }) {
-  const [searchTerm, setSearchTerm] = useState(() => {
-    if (location.pathname !== "/dashboard") return "";
-    const params = new URLSearchParams(location.search);
-    return params.get("q") || params.get("semantic") || "";
-  });
+  const [input, setInput] = useState(() => ({
+    value: searchTermFrom(location),
+    locationKey: location.key,
+    sent: null,
+  }));
+  if (input.locationKey !== location.key) {
+    const fromAddress = searchTermFrom(location);
+    setInput({
+      value: fromAddress === input.sent ? input.value : fromAddress,
+      locationKey: location.key,
+      sent: null,
+    });
+  }
+  const searchTerm = input.value;
+  const setSearchTerm = (value) =>
+    setInput((current) => ({ ...current, value }));
+  const markSent = (query) =>
+    setInput((current) => ({ ...current, sent: query }));
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -85,6 +107,7 @@ function NavbarSearch({ location, navigate }) {
 
     const timeout = setTimeout(() => {
       if (normalizedSearch) {
+        setInput((current) => ({ ...current, sent: normalizedSearch }));
         navigate(`/dashboard?q=${encodeURIComponent(normalizedSearch)}`);
       } else if (
         location.pathname === "/dashboard" &&
@@ -100,6 +123,7 @@ function NavbarSearch({ location, navigate }) {
   const handleSemanticSearch = () => {
     const query = searchTerm.trim();
     if (query.length >= 5) {
+      markSent(query);
       navigate(`/dashboard?semantic=${encodeURIComponent(query)}`);
     }
   };
@@ -108,6 +132,7 @@ function NavbarSearch({ location, navigate }) {
     event.preventDefault();
     const query = searchTerm.trim();
     if (query) {
+      markSent(query);
       navigate(`/dashboard?q=${encodeURIComponent(query)}`);
     }
   };
@@ -120,6 +145,7 @@ function NavbarSearch({ location, navigate }) {
       <input
         id="search"
         type="text"
+        maxLength={LIMITS.keywordSearchCharacters}
         value={searchTerm}
         onChange={(event) => setSearchTerm(event.target.value)}
         placeholder="Search questions by keyword…"

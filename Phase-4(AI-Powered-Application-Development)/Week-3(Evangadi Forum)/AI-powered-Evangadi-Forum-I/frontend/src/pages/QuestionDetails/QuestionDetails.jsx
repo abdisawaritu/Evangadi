@@ -21,8 +21,11 @@ import {
   questionService,
 } from "../../services/question/question.service.js";
 import styles from "./QuestionDetails.module.css";
+import CharacterCount from "../../components/CharacterCount/CharacterCount.jsx";
+import { countCharacters, LIMITS } from "../../lib/limits.js";
 
 const ANSWER_MIN_LENGTH = 20;
+const ANSWER_TOO_LONG = "Answer content must be at most 16,000 characters.";
 
 function getErrorMessage(error, fallback) {
   return (
@@ -217,6 +220,11 @@ function QuestionDetailsContent({ questionHash }) {
       answerInputRef.current?.focus();
       return;
     }
+    if (countCharacters(answerText) > LIMITS.postCharacters) {
+      setAnswerError(ANSWER_TOO_LONG);
+      answerInputRef.current?.focus();
+      return;
+    }
 
     const requestId = answerFitRequestRef.current + 1;
     answerFitLockRef.current = true;
@@ -273,6 +281,11 @@ function QuestionDetailsContent({ questionHash }) {
       setAnswerError(
         `Answer content must be at least ${ANSWER_MIN_LENGTH} characters.`,
       );
+      answerInputRef.current?.focus();
+      return;
+    }
+    if (countCharacters(content) > LIMITS.postCharacters) {
+      setAnswerError(ANSWER_TOO_LONG);
       answerInputRef.current?.focus();
       return;
     }
@@ -522,8 +535,7 @@ function QuestionDetailsContent({ questionHash }) {
               Be the first to help!
             </p>
             <p className={styles.questionDetails__emptyText}>
-              This question is waiting for an expert like you. Share your
-              knowledge and earn reputation points.
+              This question is waiting for an answer. Share what you know.
             </p>
           </div>
         ) : (
@@ -647,7 +659,10 @@ function QuestionDetailsContent({ questionHash }) {
                     className={styles.questionDetails__characterCount}
                     aria-live="polite"
                   >
-                    {answerDraft.length} characters
+                    <CharacterCount
+                      value={answerDraft}
+                      max={LIMITS.postCharacters}
+                    />
                   </span>
                 </div>
                 <textarea

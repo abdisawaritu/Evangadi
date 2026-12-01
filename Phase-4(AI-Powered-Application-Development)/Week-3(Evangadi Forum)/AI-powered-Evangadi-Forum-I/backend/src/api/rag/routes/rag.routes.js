@@ -1,6 +1,7 @@
 import express from "express";
 import { authenticateUser } from "../../../middleware/authentication.js";
 import { ragPdfUpload, requireValidPdfUpload } from "../rag.upload.config.js";
+import { aiRateLimits } from "../../../middleware/rate-limit.js";
 import {
   listDocumentsController,
   getDocumentMetaController,
@@ -32,12 +33,14 @@ const uploadSinglePdf = (req, res, next) => {
 
 /**
  * @route POST /api/rag/documents
- * @desc Upload and process a PDF. Auth runs before multer (nothing is written
- *       for anonymous requests); the signature check runs before processing.
+ * @desc Upload and process a PDF. Auth and the rate limit run before multer
+ *       (nothing is written for refused requests); the signature check runs
+ *       before processing.
  */
 router.post(
   '/documents',
   authenticateUser,
+  aiRateLimits.uploads,
   uploadSinglePdf,
   requireValidPdfUpload,
   createDocumentController,
@@ -61,6 +64,7 @@ router.get(
   '/documents/:documentId/search',
   authenticateUser,
   searchInDocumentValidation,
+  aiRateLimits.search,
   searchInDocumentController,
 );
 
@@ -71,6 +75,7 @@ router.post(
   '/documents/:documentId/query',
   authenticateUser,
   queryDocumentBodyValidation,
+  aiRateLimits.answers,
   queryDocumentController,
 );
 

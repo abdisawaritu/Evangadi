@@ -11,6 +11,8 @@ import {
 import { Link, useNavigate } from "react-router-dom";
 import { questionService } from "../../services/question/question.service.js";
 import styles from "./PostQuestion.module.css";
+import CharacterCount from "../../components/CharacterCount/CharacterCount.jsx";
+import { countCharacters, LIMITS } from "../../lib/limits.js";
 
 const EMPTY_DRAFT = { title: "", content: "" };
 
@@ -23,7 +25,7 @@ function getDraftErrors(draft) {
     errors.title = "Question title is required.";
   } else if (title.length < 5) {
     errors.title = "Question title must be at least 5 characters.";
-  } else if (title.length > 255) {
+  } else if (countCharacters(title) > LIMITS.titleCharacters) {
     errors.title = "Question title must be at most 255 characters.";
   }
 
@@ -31,6 +33,8 @@ function getDraftErrors(draft) {
     errors.content = "Question content is required.";
   } else if (content.length < 10) {
     errors.content = "Question content must be at least 10 characters.";
+  } else if (countCharacters(content) > LIMITS.postCharacters) {
+    errors.content = "Question content must be at most 16,000 characters.";
   }
 
   return errors;
@@ -207,7 +211,9 @@ export default function PostQuestion() {
       });
     } catch (error) {
       setSubmitError(
-        getErrorMessage(error, "Failed to post question. Please try again."),
+        error?.code === "ECONNABORTED"
+          ? "Posting took too long. Check Your Topics before trying again, so the question is not posted twice."
+          : getErrorMessage(error, "Failed to post question. Please try again."),
       );
     } finally {
       submitLockRef.current = false;
@@ -307,7 +313,7 @@ export default function PostQuestion() {
           Write questions people can answer in one pass
         </h2>
         <p className={styles.postQuestion__guidanceText}>
-          Mentors volunteer their time. Give them runnable context, expected vs
+          Helpers volunteer their time. Give them runnable context, expected vs
           actual behavior, and a tight scope so they can reproduce the issue
           without guessing your setup.
         </p>
@@ -388,6 +394,7 @@ export default function PostQuestion() {
               ref={titleRef}
               value={draft.title}
             />
+            <CharacterCount value={draft.title} max={LIMITS.titleCharacters} />
             {draftErrors.title && (
               <p
                 className={styles.postQuestion__fieldError}
@@ -468,7 +475,10 @@ export default function PostQuestion() {
                   className={styles.postQuestion__characterCount}
                   aria-live="polite"
                 >
-                  {draft.content.length} characters
+                  <CharacterCount
+                    value={draft.content}
+                    max={LIMITS.postCharacters}
+                  />
                 </span>
               </div>
               <textarea

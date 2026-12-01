@@ -1,0 +1,12 @@
+.characterCount {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+  text-align: right;
+}
+
+.characterCount--over {
+  color: var(--error);
+  font-weight: var(--font-semibold);
+}

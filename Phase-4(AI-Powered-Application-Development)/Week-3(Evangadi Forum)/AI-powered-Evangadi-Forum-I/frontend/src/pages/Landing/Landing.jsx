@@ -31,9 +31,9 @@ export default function Landing() {
       ?.scrollIntoView({ behavior: "smooth" });
   };
 
-  const scrollToCourseRag = () => {
+  const scrollToKnowledgeBase = () => {
     document
-      .getElementById("course-rag")
+      .getElementById("knowledge-base")
       ?.scrollIntoView({ behavior: "smooth" });
   };
 
@@ -69,9 +69,9 @@ export default function Landing() {
             <button
               type="button"
               className={styles.landing__navLink}
-              onClick={scrollToCourseRag}
+              onClick={scrollToKnowledgeBase}
             >
-              Course RAG
+              Knowledge base
             </button>
 
             <button
@@ -146,12 +146,11 @@ export default function Landing() {
               >
                 Post with enough context for peers to help in one pass. Search
                 the archive by phrase or by meaning, keep your threads in one
-                place, and ground questions in{" "}
+                place, and ask questions about{" "}
                 <strong className={styles.landing__leadStrong}>
-                  course documents
+                  your own PDFs
                 </strong>{" "}
-                with retrieval-augmented generation (RAG) so answers cite the
-                right syllabus, readings, and handouts.
+                in a private knowledge base, with answers that cite their pages.
               </Motion.p>
               <Motion.div
                 className={styles.landing__heroCtas}
@@ -203,11 +202,10 @@ export default function Landing() {
                   <CheckCircle2 size={16} aria-hidden />
                   <span>
                     <strong className={styles.landing__heroPanelStrong}>
-                      Course RAG:
+                      Knowledge base:
                     </strong>{" "}
-                    upload or sync course materials, retrieve the best chunks
-                    for each question, and answer with citations, not generic
-                    web text.
+                    upload your own PDFs, search them, and get AI answers with
+                    page citations.
                   </span>
                 </li>
               </ul>
@@ -217,7 +215,7 @@ export default function Landing() {
 
         <section
           className={styles.landing__rag}
-          id="course-rag"
+          id="knowledge-base"
           aria-labelledby="rag-heading"
         >
           <div className={styles.landing__sectionInner}>
@@ -225,26 +223,25 @@ export default function Landing() {
               Retrieval-augmented generation
             </p>
             <h2 className={styles.landing__sectionTitle} id="rag-heading">
-              How course RAG works with the forum
+              How the knowledge base works
             </h2>
             <p className={styles.landing__sectionLead}>
-              Forum search already helps you find <em>similar questions</em>{" "}
-              from peers. RAG goes further: it finds{" "}
+              Forum search helps you find <em>similar questions</em> from
+              peers. The knowledge base looks for{" "}
               <em>evidence inside your own documents</em> (readings, rubrics,
-              lab specs) and surfaces those snippets when you write or review an
-              answer. That keeps AI assistance on-policy for Evangadi-style
-              courses and reduces “confident but wrong” generic answers.
+              lab specs) and answers from those passages. Your documents are
+              private to your account.
             </p>
             <div className={styles.landing__ragPipeline}>
               <div className={styles.landing__ragStep}>
                 <span className={styles.landing__ragStepIcon} aria-hidden>
                   <FileText size={20} />
                 </span>
-                <h3 className={styles.landing__ragStepTitle}>Ingest & chunk</h3>
+                <h3 className={styles.landing__ragStepTitle}>Upload & index</h3>
                 <p className={styles.landing__ragStepText}>
-                  Upload or connect course files; split them into overlapping
-                  chunks and store embeddings the same way we already embed
-                  questions, so retrieval stays fast and auditable.
+                  Upload a text-based PDF of up to 10 MB. It is split into
+                  overlapping chunks, and each chunk is stored with an
+                  embedding.
                 </p>
               </div>
               <div className={styles.landing__ragStep}>
@@ -252,13 +249,12 @@ export default function Landing() {
                   <Database size={20} />
                 </span>
                 <h3 className={styles.landing__ragStepTitle}>
-                  Retrieve at question time
+                  Search or ask
                 </h3>
                 <p className={styles.landing__ragStepText}>
-                  When you open Ask or run a search, the app pulls the
-                  top-matching chunks from the cohort corpus (with scores), not
-                  just other threads. That is ideal for “what does the syllabus
-                  say about…” style questions.
+                  Search one document by meaning, or ask it a question. The app
+                  retrieves the best-matching passages, with scores. That suits
+                  “what does the syllabus say about…” questions.
                 </p>
               </div>
               <div className={styles.landing__ragStep}>
@@ -266,21 +262,18 @@ export default function Landing() {
                   <Sparkles size={20} />
                 </span>
                 <h3 className={styles.landing__ragStepTitle}>
-                  Grounded responses
+                  Cited answers
                 </h3>
                 <p className={styles.landing__ragStepText}>
-                  Downstream prompts quote or summarize only from retrieved
-                  spans, with room for instructors to review sources. The UI
-                  makes it obvious when an answer drew on RAG versus peer
-                  replies alone.
+                  The answer is written only from the retrieved passages and
+                  cites their pages. If the document does not cover the
+                  question, it says so.
                 </p>
               </div>
             </div>
             <p className={styles.landing__ragFootnote}>
-              Live forum threads, semantic question search, draft/fit AI
-              helpers, and this RAG pipeline work together: uploads and access
-              control live in the Knowledge base per cohort, and RAG-backed
-              context shows up in the same thread view you already use.
+              The knowledge base is separate from forum threads: only you can
+              see or ask about the documents you upload.
             </p>
           </div>
         </section>
@@ -339,14 +332,12 @@ export default function Landing() {
                       <Layers size={22} strokeWidth={1.75} />
                     </div>
                     <h3 className={styles.landing__cardTitle}>
-                      RAG over your course library
+                      Your private PDF library
                     </h3>
                     <p className={styles.landing__cardBody}>
-                      Instructors and cohorts add PDFs, syllabi, and notes into
-                      a controlled corpus. When you ask, the system retrieves
-                      the most relevant passages and attaches them to the
-                      prompt, so explanations stay tied to your class materials,
-                      not the open web.
+                      Add your own PDFs, syllabi, and notes. Ask a document a
+                      question and the answer is built from its most relevant
+                      passages, with page citations, not the open web.
                     </p>
                   </article>
                 </div>
@@ -417,9 +408,9 @@ export default function Landing() {
                       </h3>
                       <p className={styles.landing__stepText}>
                         Your topics list keeps authorship clear. The Knowledge
-                        base hosts uploads and RAG retrieval so answers can cite
-                        your materials. See <strong>Course RAG</strong> above
-                        for the full pipeline.
+                        base holds your own PDFs for search and cited answers.
+                        See <strong>Knowledge base</strong> above for how it
+                        works.
                       </p>
                     </div>
                   </li>
@@ -456,9 +447,9 @@ export default function Landing() {
               </h2>
               <p className={styles.landing__sectionLead}>
                 Home has the live feed, shortcuts, and search. Your topics lists
-                only threads you started. Course-document RAG (ingest, retrieve,
-                cite) ties the Knowledge base to threads. Scroll to{" "}
-                <strong>Course RAG</strong> on this page for the full picture.
+                only threads you started. The Knowledge base holds your private
+                PDFs. Scroll to <strong>Knowledge base</strong> on this page to
+                see how it works.
               </p>
               <button
                 type="button"

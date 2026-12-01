@@ -13,6 +13,21 @@ export const errorHandler = (err, req, res, next) => {
     return res.status(StatusCodes.BAD_REQUEST).json({ msg: 'Invalid JSON body' });
   }
 
+  // Other body parser rejections. An oversized body is over-length input: 400.
+  if (err?.type === 'entity.too.large' || err?.type === 'parameters.too.many') {
+    return res
+      .status(StatusCodes.BAD_REQUEST)
+      .json({ msg: 'Request body is too large' });
+  }
+  if (typeof err?.type === 'string' && err.status >= 400 && err.status < 500) {
+    return res.status(err.status).json({ msg: 'Invalid request body' });
+  }
+
+  // Safety net: a value longer than its database column is a client error.
+  if (err?.code === 'ER_DATA_TOO_LONG') {
+    return res.status(StatusCodes.BAD_REQUEST).json({ msg: 'Input is too long' });
+  }
+
   if (err instanceof CustomAPIError) {
     return res.status(err.statusCode).json({ msg: err.message });
   }

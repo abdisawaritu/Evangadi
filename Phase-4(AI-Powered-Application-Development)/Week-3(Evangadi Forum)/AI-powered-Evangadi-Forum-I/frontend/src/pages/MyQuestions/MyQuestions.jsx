@@ -100,8 +100,8 @@ export default function MyQuestions() {
             Your topics
           </h1>
           <p className={styles.myQuestions__description}>
-            Only questions you created. Open one to read answers or add
-            follow-ups. Rows use the same left accent as your threads on Home.
+            Only questions you created. Open one to read its answers. Rows use
+            the same left accent as your threads on Home.
           </p>
         </div>
         <Link

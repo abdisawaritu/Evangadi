@@ -128,6 +128,12 @@ export default function RagDocuments() {
     }
   };
 
+  /** Show the loading state and fetch the list again. */
+  const handleRetry = () => {
+    setRequestState(null);
+    setReloadKey((key) => key + 1);
+  };
+
   useEffect(() => {
     let isCurrentRequest = true;
 
@@ -194,6 +200,7 @@ export default function RagDocuments() {
           isUploading={isUploading}
           onUpload={handleUpload}
           onDelete={handleDelete}
+          onRetry={handleRetry}
         />
 
         <section

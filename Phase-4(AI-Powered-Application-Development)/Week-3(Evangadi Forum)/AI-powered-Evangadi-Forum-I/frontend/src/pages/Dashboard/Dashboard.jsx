@@ -22,7 +22,7 @@ const SHORTCUTS = [
   },
   {
     title: "Knowledge base",
-    description: "Course library, uploads, and retrieval-backed context for threads",
+    description: "Your private PDFs: upload, search, and ask cited questions",
     path: "/rag-documents",
     Icon: BookOpen,
   },

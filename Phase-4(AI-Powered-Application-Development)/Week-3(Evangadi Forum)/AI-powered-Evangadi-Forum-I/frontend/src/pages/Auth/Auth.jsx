@@ -16,6 +16,8 @@ import {
 import { useAuth } from "../../contexts/useAuth.js";
 import cohortAvatars from "../../assets/cohort-avatars.svg";
 import styles from "./Auth.module.css";
+import CharacterCount from "../../components/CharacterCount/CharacterCount.jsx";
+import { countBytes, countCharacters, LIMITS } from "../../lib/limits.js";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -23,6 +25,9 @@ function getFieldError(field, value, isLogin) {
   if (field === "email") {
     const normalizedEmail = value.trim().toLowerCase();
     if (!normalizedEmail) return "Email is required.";
+    if (countCharacters(normalizedEmail) > LIMITS.emailCharacters) {
+      return `Email must be at most ${LIMITS.emailCharacters} characters.`;
+    }
     if (!EMAIL_PATTERN.test(normalizedEmail)) {
       return "Please enter a valid email address.";
     }
@@ -33,6 +38,12 @@ function getFieldError(field, value, isLogin) {
     if (!isLogin && value.length < 8) {
       return "Password must be at least 8 characters long.";
     }
+    if (!isLogin && countBytes(value) > LIMITS.newPasswordBytes) {
+      return `Password is too long (at most ${LIMITS.newPasswordBytes} bytes: ${LIMITS.newPasswordBytes} English letters, fewer for other scripts).`;
+    }
+    if (isLogin && countCharacters(value) > LIMITS.loginPasswordCharacters) {
+      return "Password is too long.";
+    }
   }
 
   if (!isLogin && (field === "firstName" || field === "lastName")) {
@@ -41,6 +52,9 @@ function getFieldError(field, value, isLogin) {
     if (!name) return `${label} is required.`;
     if (name.length < 3) {
       return `${label} must be at least 3 characters long.`;
+    }
+    if (countCharacters(name) > LIMITS.nameCharacters) {
+      return `${label} must be at most ${LIMITS.nameCharacters} characters long.`;
     }
   }
 
@@ -207,9 +221,9 @@ export default function Auth() {
               </div>
             </button>
             <p className={styles.auth__infoDescription}>
-              Sign in to post technical questions, follow threads, and search
+              Sign in to post technical questions, answer others, and search
               the forum with both keyword and AI similarity modes, built for
-              Evangadi coursework and peer review.
+              Evangadi coursework.
             </p>
           </header>
 
@@ -254,7 +268,7 @@ export default function Auth() {
                 />
               </div>
               <span className={styles.auth__infoBadge}>
-                Evangadi cohorts · weekly stand-ups · office-hour style help
+                Evangadi learners · questions, answers and peer help
               </span>
             </div>
           </div>
@@ -308,6 +322,10 @@ export default function Auth() {
                           )
                         }
                       />
+                      <CharacterCount
+                        value={firstName}
+                        max={LIMITS.nameCharacters}
+                      />
                       {activeErrors.firstName && (
                         <p
                           id="firstName-error"
@@ -339,6 +357,10 @@ export default function Auth() {
                             setLastName,
                           )
                         }
+                      />
+                      <CharacterCount
+                        value={lastName}
+                        max={LIMITS.nameCharacters}
                       />
                       {activeErrors.lastName && (
                         <p

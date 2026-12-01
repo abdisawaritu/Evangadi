@@ -9,7 +9,7 @@ import { apiClient } from "../core/api.client.js";
  * does slow work (PDF processing, Gemini calls, PDF download).
  */
 export const RAG_UPLOAD_TIMEOUT_MS = 120_000; // extract + chunk + embed in-request
-export const RAG_QUERY_TIMEOUT_MS = 60_000; // Gemini answer generation
+export const RAG_QUERY_TIMEOUT_MS = 90_000; // embedding (20 s) + answer (55 s)
 export const RAG_SEARCH_TIMEOUT_MS = 30_000; // Gemini query embedding
 export const RAG_FILE_TIMEOUT_MS = 60_000; // PDF download (up to 10 MB)
 

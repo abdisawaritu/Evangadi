@@ -24,6 +24,8 @@ CREATE TABLE `users` (
     `password_hash` VARCHAR(255) NOT NULL,
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    -- 1 = stored in the old normalised form (see db/migrations/008)
+    `email_legacy_normalized` TINYINT(1) NOT NULL DEFAULT 0,
     CHECK (`email` = LOWER(`email`)),
     
     INDEX `idx_users_email` (`email`)

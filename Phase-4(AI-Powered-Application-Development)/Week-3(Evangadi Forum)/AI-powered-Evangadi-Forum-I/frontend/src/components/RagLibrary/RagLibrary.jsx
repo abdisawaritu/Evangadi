@@ -35,6 +35,7 @@ export function RagStatusBadge({ status }) {
  *   isUploading: boolean,
  *   onUpload: (file: File) => Promise<string>, // "" on success, else error message
  *   onDelete: (documentId: number) => Promise<string>, // "" on success, else error message
+ *   onRetry: () => void, // load the list again after an error
  * }} props
  */
 export default function RagLibrary({
@@ -45,6 +46,7 @@ export default function RagLibrary({
   isUploading,
   onUpload,
   onDelete,
+  onRetry,
 }) {
   // Inline delete confirmation (decision 3: no window.confirm).
   const [confirmingId, setConfirmingId] = useState(null);
@@ -85,6 +87,17 @@ export default function RagLibrary({
         <p className={styles.ragLibrary__message} role="status">
           Loading your library...
         </p>
+      ) : status === "error" ? (
+        <div className={styles.ragLibrary__message}>
+          <p>Your library could not be loaded.</p>
+          <button
+            type="button"
+            className={styles.ragLibrary__chooseButton}
+            onClick={onRetry}
+          >
+            Try again
+          </button>
+        </div>
       ) : documents.length === 0 ? (
         <p className={styles.ragLibrary__message}>
           Your library is empty. Upload a PDF to index it for search and Q&amp;A.

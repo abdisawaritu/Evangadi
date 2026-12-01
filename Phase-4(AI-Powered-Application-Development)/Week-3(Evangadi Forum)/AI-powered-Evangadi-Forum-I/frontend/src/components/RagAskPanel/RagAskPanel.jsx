@@ -3,9 +3,11 @@ import { FileText, Sparkles } from "lucide-react";
 import RagAnswerBody from "../RagAnswerBody/RagAnswerBody.jsx";
 import { ragService } from "../../services/rag/rag.service.js";
 import styles from "./RagAskPanel.module.css";
+import CharacterCount from "../CharacterCount/CharacterCount.jsx";
+import { countCharacters, LIMITS } from "../../lib/limits.js";
 
 // Backend limit for the question (after trimming).
-const MAX_QUESTION_LENGTH = 2000;
+const MAX_QUESTION_LENGTH = LIMITS.aiQueryCharacters;
 
 /** Friendly message plus the safe backend detail (decision 4). */
 function getAskErrorMessage(error) {
@@ -61,9 +63,9 @@ export default function RagAskPanel({ document, onOpenPage }) {
       setValidationError("Enter a question.");
       return;
     }
-    if (trimmed.length > MAX_QUESTION_LENGTH) {
+    if (countCharacters(trimmed) > MAX_QUESTION_LENGTH) {
       setValidationError(
-        `The question can be at most ${MAX_QUESTION_LENGTH.toLocaleString("en-US")} characters (currently ${trimmed.length.toLocaleString("en-US")}).`,
+        `The question can be at most ${MAX_QUESTION_LENGTH.toLocaleString("en-US")} characters (currently ${countCharacters(trimmed).toLocaleString("en-US")}).`,
       );
       return;
     }
@@ -122,6 +124,7 @@ export default function RagAskPanel({ document, onOpenPage }) {
           aria-invalid={Boolean(validationError)}
           aria-describedby={validationError ? "rag-ask-validation" : undefined}
         />
+        <CharacterCount value={question} max={MAX_QUESTION_LENGTH} />
         {validationError && (
           <p
             className={styles.ragAsk__validation}

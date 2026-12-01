@@ -15,7 +15,7 @@ const APP_LINK_GROUPS = [
     title: "Explore",
     links: [
       { label: "Public overview", to: "/" },
-      { label: "Course RAG", href: "/#course-rag" },
+      { label: "Knowledge base", href: "/#knowledge-base" },
     ],
   },
 ];
@@ -25,7 +25,7 @@ const LANDING_LINK_GROUPS = [
     title: "Explore",
     links: [
       { label: "Overview", href: "#overview" },
-      { label: "Course RAG", href: "#course-rag" },
+      { label: "Knowledge base", href: "#knowledge-base" },
       { label: "How it works", href: "#how-it-works" },
     ],
   },

@@ -129,9 +129,12 @@ AI-powered-Evangadi-Forum-I/
   JWT to requests, and handles unauthorized responses.
 - Frontend page components call the question, answer, authentication, and RAG
   services rather than calling backend endpoints directly.
-- `backend/index.js` loads environment configuration, configures CORS
-  (`CORS_ORIGINS`), verifies a database connection, mounts `/api`, and installs
-  the shared error handler.
+- `backend/src/app.js` builds the Express app: security headers, CORS
+  (`CORS_ORIGINS`), body parsing, the `/api` router and the shared error handler.
+  Rate limits are in `src/middleware/rate-limit.js` and input limits in
+  `src/utils/limits.js`.
+- `backend/index.js` loads environment configuration, verifies the database
+  connection and migrations, and starts the server.
 - `backend/src/api/routes.js` mounts the auth, question, answer, and RAG
   routers. Controllers validate request data, call services, and return JSON
   responses.
@@ -206,8 +209,8 @@ user in.
 
 | Method and path | Access | Purpose and request |
 |---|---|---|
-| `POST /api/auth/register` | Public | Register with JSON `{ "firstName", "lastName", "email", "password" }`. Names must be at least 3 characters; password at least 8. Returns `201` and a user object (no token). |
-| `POST /api/auth/login` | Public | Login with `{ "email", "password" }`. Returns `200` with `user` and `token`. |
+| `POST /api/auth/register` | Public | Register with JSON `{ "firstName", "lastName", "email", "password" }`. Names 3–50 characters; email at most 254 and stored trimmed and lowercased; password at least 8 characters, at most 72 bytes, and not a common password. Returns `201` and a user object (no token). |
+| `POST /api/auth/login` | Public | Login with `{ "email", "password" }`. Returns `200` with `user` and `token`. Accounts created before Stage 1 also match the old normalised form (for example Gmail dots ignored). |
 | `POST /api/questions` | JWT | Create a question with `{ "title", "content" }`. Title is 5–255 characters; content is at least 10. Returns `201` with the question in `data`. |
 | `GET /api/questions` | JWT | List newest questions. Optional query parameters: `search` for keyword matching and `mine=true` for the authenticated user's questions. Returns `data` and `meta`; maximum 100 questions. |
 | `GET /api/questions/search` | JWT | Semantic search. Required `query` is at least 5 characters; optional `k` is 1–20 and `threshold` is 0–1. Returns matches in `data` and search details in `meta`. |
@@ -224,6 +227,23 @@ user in.
 | `POST /api/rag/documents/:documentId/query` | JWT | Ask a question with `{ "query" }` (1–2000 characters). Returns `data.answer`, `data.citations` (`ref`, `chunk_index`, `chunk_id`, `page_start`, `page_end`) and `data.chunks_used`; empty `citations` means the document does not cover the question. |
 | `DELETE /api/rag/documents/:documentId` | JWT | Delete an owned document with its chunks, vectors and PDF. Returns `data.id`. |
 | `GET /health` | JWT | Returns a status and timestamp. This health route is authenticated in the current backend. |
+
+**Limits (Stage 1).** Question and answer text: at most 16,000 characters.
+Question title: 255. Keyword search: 255. AI search and document questions:
+2,000. Over-long input and oversized request bodies return `400`.
+
+**Rate limits.** Failed sign-ins, registrations and every Gemini-powered route
+(question posting and search, draft coach, answer fit, PDF upload, document
+search and questions) are limited; the response is `429` with a `Retry-After`
+header and a "try again later" message. Counts are held in server memory.
+Repeated Postman runs within 15 minutes can reach a limit. The variables are in
+`backend/.env.example`.
+
+**Other protections.** Security headers (`helmet`); browser requests from an
+origin not listed in `CORS_ORIGINS` return `403`; embedding requests give up
+after 20 seconds with `503`. Only the first 10,000 characters of a question are
+sent to the embedding model (the model itself reads only about the first 2,000
+tokens); the saved question is complete.
 
 Typical status codes include `201` for creation, `400` for validation or
 business-rule errors (including malformed JSON bodies and RAG documents that
@@ -302,6 +322,11 @@ npm run db:migrate -- --confirm-database=evangadi_forum
   5.7, which ignores `CHECK` constraints.
 - The baseline files (001–007) create each table only when it is absent. They do
   not verify or change a table that already exists.
+- `008` and `009` add `users.email_legacy_normalized`: accounts that exist when
+  they run are marked as stored in the old email format; later accounts are not.
+  **The backend will not start until they are applied.** If a run stops between
+  adding the column and recording it, `008` fails on the next run with a
+  duplicate-column error; resolve that by hand before continuing.
 
 > **Warning:** `backend/db/schema.sql` **drops and recreates** every table. Use
 > it only for a new, empty database. Running it on existing data deletes it.
@@ -375,8 +400,9 @@ cd backend
 npm start
 ```
 
-The server checks its MySQL connection before listening. The default API URL is
-`http://localhost:3777`.
+The server checks its MySQL connection and that the required migrations have
+been applied before listening. The default API URL is `http://localhost:3777`.
+With `NODE_ENV=production` it also requires `CORS_ORIGINS`.
 
 In another terminal, start the frontend:
 
@@ -434,7 +460,9 @@ npm run build
 ```
 
 `npm test` runs the Vitest tests (route guard, authentication context, API
-client and PDF upload checks). `npm run test:watch` reruns them on changes.
+client and request timeouts, header search, input limits, document library
+errors, the not-found page and PDF upload checks). `npm run test:watch` reruns
+them on changes.
 
 ### Continuous integration
 
@@ -470,9 +498,15 @@ it creates.
   Provider outages, quota/rate limits, missing configuration, or malformed
   provider output can result in `503` responses. AI results were not verified
   against a live Gemini response as part of this documentation.
-- **Different timeout limits:** Answer Fit uses a 60-second frontend request
-  timeout and a 55-second Gemini request timeout. Other requests use the shared
-  10-second Axios default; Draft Coach does not override that frontend default.
+- **Timeouts:** the backend waits at most 20 seconds for an embedding and 55
+  seconds for AI text. The frontend waits longer for those requests (30 to 90
+  seconds; 120 for uploads) and 10 seconds otherwise.
+- **Rate limits** are counted in memory: they reset when the server restarts and
+  are not shared between several servers. Behind a reverse proxy, configure
+  Express `trust proxy` first, or every client shares one address.
+- **Passwords:** the blocklist is a short starter list, not a breach database.
+- **Email addresses:** new accounts are stored as typed (lowercased), so two
+  spellings that one provider delivers to the same inbox can be two accounts.
 - **Question creation depends on embeddings:** A question is not saved when
   embedding generation fails.
 - **Knowledge Base limitations:**
@@ -485,7 +519,6 @@ it creates.
   - The metadata endpoint (`GET /api/rag/documents/:documentId`) is available
     but not used by the current UI, because the list already returns the same
     fields.
-  - There is no rate limiting on the Gemini-backed RAG endpoints.
 - **List limits:** Question feeds return at most 100 records; question details
   return at most 100 answers. Pagination is not implemented.
 - **Frontend automated tests:** only the first tests exist; most pages have
@@ -499,5 +532,5 @@ it creates.
 ## Future Development
 
 Milestone 3 (Knowledge Base / RAG) is implemented in both the backend and the
-frontend. Possible next steps include rate limiting for the AI endpoints,
-background processing for large PDF uploads, and wider frontend test coverage.
+frontend. The remaining planned work is recorded in
+`docs/EVANGADI_IMPLEMENTATION_TRACKER.md`.

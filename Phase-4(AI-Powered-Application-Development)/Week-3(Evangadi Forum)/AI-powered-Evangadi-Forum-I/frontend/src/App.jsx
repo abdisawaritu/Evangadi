@@ -3,7 +3,7 @@
  * Add new `<Route>` entries here, then wire navigation in `Sidebar.jsx` and
  * `Layout.jsx` (`getTitle` / `getSubtitle`) so the shell stays in sync.
  */
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "./contexts/AuthContext";
 import Layout from "./components/Layout/Layout";
 import ProtectedRoute from "./components/ProtectedRoute/ProtectedRoute";
@@ -11,6 +11,7 @@ import Auth from "./pages/Auth/Auth";
 import Dashboard from "./pages/Dashboard/Dashboard";
 import Landing from "./pages/Landing/Landing";
 import MyQuestions from "./pages/MyQuestions/MyQuestions";
+import NotFound from "./pages/NotFound/NotFound.jsx";
 import PostQuestion from "./pages/PostQuestion/PostQuestion";
 import QuestionDetails from "./pages/QuestionDetails/QuestionDetails";
 import RagDocuments from "./pages/RagDocuments/RagDocuments";
@@ -68,8 +69,8 @@ function App() {
             />
           </Route>
 
-          {/* Catch-all redirect */}
-          <Route path="*" element={<Navigate to="/" replace />} />
+          {/* Anything else */}
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </AuthProvider>
     </BrowserRouter>

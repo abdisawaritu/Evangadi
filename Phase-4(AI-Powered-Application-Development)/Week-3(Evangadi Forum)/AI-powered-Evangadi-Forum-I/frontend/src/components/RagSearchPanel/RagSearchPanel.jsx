@@ -2,9 +2,11 @@ import { useRef, useState } from "react";
 import { Sparkles } from "lucide-react";
 import { ragService } from "../../services/rag/rag.service.js";
 import styles from "./RagSearchPanel.module.css";
+import CharacterCount from "../CharacterCount/CharacterCount.jsx";
+import { countCharacters, LIMITS } from "../../lib/limits.js";
 
 // Backend limit for the search text (after trimming).
-const MAX_QUERY_LENGTH = 2000;
+const MAX_QUERY_LENGTH = LIMITS.aiQueryCharacters;
 
 /** Friendly message plus the safe backend detail (decision 4). */
 function getSearchErrorMessage(error) {
@@ -55,9 +57,9 @@ export default function RagSearchPanel({ document }) {
       setValidationError("Enter a search query.");
       return;
     }
-    if (trimmed.length > MAX_QUERY_LENGTH) {
+    if (countCharacters(trimmed) > MAX_QUERY_LENGTH) {
       setValidationError(
-        `The search query can be at most ${MAX_QUERY_LENGTH.toLocaleString("en-US")} characters (currently ${trimmed.length.toLocaleString("en-US")}).`,
+        `The search query can be at most ${MAX_QUERY_LENGTH.toLocaleString("en-US")} characters (currently ${countCharacters(trimmed).toLocaleString("en-US")}).`,
       );
       return;
     }
@@ -117,6 +119,7 @@ export default function RagSearchPanel({ document }) {
           aria-invalid={Boolean(validationError)}
           aria-describedby={validationError ? "rag-search-validation" : undefined}
         />
+        <CharacterCount value={query} max={MAX_QUERY_LENGTH} />
         {validationError && (
           <p
             className={styles.ragSearch__validation}

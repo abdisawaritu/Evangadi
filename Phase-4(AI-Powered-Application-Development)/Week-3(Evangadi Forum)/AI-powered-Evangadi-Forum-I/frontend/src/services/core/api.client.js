@@ -40,6 +40,13 @@ apiClient.interceptors.response.use(
       error.config?.url?.includes("/api/auth/login") ||
       error.config?.url?.includes("/api/auth/register");
 
+    // Rate limits answer 429 with a message; supply one if it is missing.
+    if (error.response?.status === 429 && !error.response.data?.msg) {
+      error.response.data = {
+        msg: "Too many requests. Please try again later.",
+      };
+    }
+
     if (error.response?.status === 401 && !isAuthEndpoint) {
       // Clear authentication data
       localStorage.removeItem("token");

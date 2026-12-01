@@ -30,7 +30,7 @@ export default function Layout() {
     if (path === "/dashboard")
       return "Browse the feed, search by keyword, or run AI similarity search.";
     if (path === "/my-questions")
-      return "Questions you have posted. Open any thread to read replies or edit context.";
+      return "Questions you have posted. Open any thread to read its replies.";
     if (path === "/questions/ask")
       return "A clear title and reproducible steps get faster, more accurate answers.";
     if (path.startsWith("/question/"))

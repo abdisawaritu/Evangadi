@@ -1,0 +1,61 @@
+.notFound {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-md);
+  padding: var(--spacing-xl);
+  text-align: center;
+  background-color: var(--background);
+}
+
+.notFound__code {
+  margin: 0;
+  font-size: 3rem;
+  font-weight: var(--font-semibold);
+  color: var(--primary-dark);
+}
+
+.notFound__title {
+  margin: 0;
+  color: var(--text-primary);
+}
+
+.notFound__text {
+  margin: 0;
+  max-width: 32rem;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.notFound__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--spacing-md);
+}
+
+.notFound__primary,
+.notFound__secondary {
+  padding: 0.625rem 1rem;
+  border-radius: var(--radius-md);
+  font-weight: var(--font-medium);
+  text-decoration: none;
+}
+
+.notFound__primary {
+  background-color: var(--primary);
+  color: var(--text-inverse);
+}
+
+.notFound__secondary {
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+}
+
+.notFound__primary:focus-visible,
+.notFound__secondary:focus-visible {
+  outline: 2px solid var(--primary-dark);
+  outline-offset: 2px;
+}

@@ -66,6 +66,25 @@ describe("apiClient", () => {
     },
   );
 
+  it("gives a rate-limit response a message when it has none", async () => {
+    respondWith(429);
+
+    await expect(apiClient.post("/api/questions", {})).rejects.toMatchObject({
+      response: { data: { msg: expect.stringMatching(/try again later/i) } },
+    });
+  });
+
+  it("keeps the server's own rate-limit message", async () => {
+    apiClient.defaults.adapter = async (config) => {
+      const response = { status: 429, data: { msg: "AI limit reached." }, headers: {}, config };
+      throw new AxiosError("Request failed", "ERR_BAD_REQUEST", config, null, response);
+    };
+
+    await expect(apiClient.get("/api/questions/search")).rejects.toMatchObject({
+      response: { data: { msg: "AI limit reached." } },
+    });
+  });
+
   it("keeps the session on other errors", async () => {
     localStorage.setItem("token", "kept");
     respondWith(503);

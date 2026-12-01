@@ -7,6 +7,7 @@ import path from "node:path";
 import { after, before, test } from "node:test";
 import { testDatabase, uploadDirectory } from "./setup.js";
 
+const { default: bcrypt } = await import("bcryptjs");
 const { default: express } = await import("express");
 const { default: mysql } = await import("mysql2/promise");
 const { connectionConfig, db } = await import("../db/config.js");
@@ -167,6 +168,107 @@ test("another user can answer, and the author cannot", async () => {
   assert.equal(detail.status, 200);
   assert.equal(Number(detail.body.question.answerCount), 1);
   assert.equal(detail.body.answers[0].content, content);
+});
+
+/** An account as earlier versions stored it: normalised and flagged. */
+const insertLegacyAccount = async (email) => {
+  const [result] = await db.query(
+    "INSERT INTO users (first_name, last_name, email, password_hash, email_legacy_normalized) VALUES ('Older', 'Account', ?, ?, 1)",
+    [email, await bcrypt.hash(PASSWORD, 4)],
+  );
+  createdUserIds.push(result.insertId);
+  return result.insertId;
+};
+
+const login = (email, password = PASSWORD) =>
+  call("POST", "/auth/login", { body: { email, password } });
+
+const register = async (email, extra = {}) => {
+  const response = await call("POST", "/auth/register", {
+    body: { firstName: "Newer", lastName: "Account", email, password: PASSWORD, ...extra },
+  });
+  if (response.status === 201) createdUserIds.push(response.body.user.id);
+  return response;
+};
+
+test("older accounts still sign in with the address as they typed it", async () => {
+  const gmailId = await insertLegacyAccount(`olderuser${run}@gmail.com`);
+  const yahooId = await insertLegacyAccount(`base${run}@yahoo.com`);
+
+  for (const [typed, id] of [
+    [`older.user${run}+forum@gmail.com`, gmailId],
+    [`olderuser${run}@gmail.com`, gmailId],
+    [`base${run}-keyword@yahoo.com`, yahooId],
+  ]) {
+    const response = await login(typed);
+    assert.equal(response.status, 200, `${typed}: ${JSON.stringify(response.body)}`);
+    assert.equal(response.body.user.id, id);
+  }
+  assert.equal((await login(`older.user${run}@gmail.com`, "wrong-password")).status, 401);
+
+  // The same mailbox cannot be registered a second time.
+  for (const typed of [`o.lderuser${run}@gmail.com`, `base${run}-other@yahoo.com`]) {
+    const response = await register(typed);
+    assert.equal(response.status, 400, typed);
+    assert.match(response.body.msg, /already exists/i);
+  }
+});
+
+test("new addresses are stored as typed, trimmed and lowercased", async () => {
+  const typed = `  New${run}-Keyword@Yahoo.com `;
+  const stored = `new${run}-keyword@yahoo.com`;
+  const created = await register(typed);
+  assert.equal(created.status, 201, JSON.stringify(created.body));
+
+  const [row] = await rows(
+    "SELECT email, email_legacy_normalized AS legacy FROM users WHERE user_id = ?",
+    [created.body.user.id],
+  );
+  assert.deepEqual({ ...row }, { email: stored, legacy: 0 });
+  assert.equal((await login(typed)).status, 200);
+  // A new account is matched exactly: the shortened form is a different one.
+  assert.equal((await login(`new${run}@yahoo.com`)).status, 401);
+  assert.equal((await register(`new${run}@yahoo.com`)).status, 201);
+
+  const dotted = await register(`jane.${run}@gmail.com`);
+  assert.equal(dotted.body.user.email, `jane.${run}@gmail.com`);
+  assert.equal((await register(`JANE.${run}@gmail.com`)).status, 400);
+});
+
+test("text at the maximum lengths is stored complete", async () => {
+  const name = "🙂".repeat(50);
+  const created = await register(`limits-${run}@example.com`, { firstName: name });
+  assert.equal(created.status, 201, JSON.stringify(created.body));
+  const [user] = await rows("SELECT first_name FROM users WHERE user_id = ?", [created.body.user.id]);
+  assert.equal(user.first_name, name);
+
+  const content = "🚀".repeat(15_999) + "ሀ";
+  let embeddingInput;
+  const { question: long } = await createQuestionWithVectorService(
+    { userId: asker.id, title: `Long ${run}`, content },
+    async (sourceText) => {
+      embeddingInput = sourceText;
+      return { embedding: fakeVector() };
+    },
+  );
+  const [savedQuestion] = await rows("SELECT content FROM questions WHERE question_id = ?", [long.id]);
+  assert.equal(savedQuestion.content, content);
+  assert.equal([...embeddingInput].length, 10_000, "only the AI input is shortened");
+
+  const answerText = "ሀ".repeat(16_000);
+  const answered = await call("POST", "/answers", {
+    token: helper.token,
+    body: { questionId: long.id, content: answerText },
+  });
+  assert.equal(answered.status, 201, JSON.stringify(answered.body).slice(0, 200));
+  const [savedAnswer] = await rows("SELECT content FROM answers WHERE answer_id = ?", [answered.body.data.id]);
+  assert.equal(savedAnswer.content, answerText);
+
+  const tooLong = await call("POST", "/answers", {
+    token: helper.token,
+    body: { questionId: long.id, content: `${answerText}ሀ` },
+  });
+  assert.equal(tooLong.status, 400);
 });
 
 test("a document can be read and deleted only by its owner", async () => {

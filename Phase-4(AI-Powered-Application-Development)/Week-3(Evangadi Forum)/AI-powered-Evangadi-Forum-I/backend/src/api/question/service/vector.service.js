@@ -2,6 +2,8 @@
 import { GoogleGenAI } from '@google/genai';
 import { safeExecute } from '../../../../db/config.js';
 import { ServiceUnavailableError } from '../../../utils/errors/index.js';
+import { firstCharacters, LIMITS } from '../../../utils/limits.js';
+import { embeddingTimeoutMs, withTimeout } from '../../../utils/with-timeout.js';
 
 // Load Gemini embedding model and API key from environment variables
 const GEMINI_EMBEDDING_MODEL =
@@ -45,13 +47,17 @@ function normalizeWhitespace(value) {
 
 /**
  * Normalize question text by applying Unicode NFKC normalization, lowercasing,
- * and collapsing whitespace.
+ * and collapsing whitespace. The result is the AI input only, so it is capped
+ * (NFKC can make text much longer); the saved question is never shortened.
  * @param {{title?: string, content?: string}} param - Question title and body.
  * @returns {string} The normalized question text.
  */
 export function normalizeQuestionText({ title, content }) {
   const text = `${title || ''} ${content || ''}`;
-  return normalizeWhitespace(text.normalize('NFKC').toLowerCase());
+  return firstCharacters(
+    normalizeWhitespace(text.normalize('NFKC').toLowerCase()),
+    LIMITS.embeddingCharacters,
+  );
 }
 
 /**
@@ -158,14 +164,20 @@ export async function generateQuestionEmbedding(sourceText, options = {}) {
   }
 
   try {
-    const response = await ai.models.embedContent({
-      model: GEMINI_EMBEDDING_MODEL,
-      contents: sourceText,
-      config: {
-        taskType,
-        outputDimensionality: EMBEDDING_DIMENSIONS,
-      },
-    });
+    const timeoutMs = embeddingTimeoutMs();
+    const response = await withTimeout(
+      ai.models.embedContent({
+        model: GEMINI_EMBEDDING_MODEL,
+        contents: sourceText,
+        config: {
+          taskType,
+          outputDimensionality: EMBEDDING_DIMENSIONS,
+          httpOptions: { timeout: timeoutMs },
+        },
+      }),
+      timeoutMs,
+      'Gemini embedding request timed out. Please try again later.',
+    );
 
     const values = response.embeddings?.[0]?.values;
 

@@ -1,5 +1,6 @@
 import { body, param, query } from "express-validator";
 import { validationErrorHandler } from "../../../middleware/validation-handler.js";
+import { atMostCharacters, LIMITS } from "../../../utils/limits.js";
 
 export const createQuestionValidation = [
   body("title")
@@ -10,7 +11,9 @@ export const createQuestionValidation = [
     .notEmpty()
     .withMessage("Question title is required")
     .bail()
-    .isLength({ min: 5, max: 255 })
+    .isLength({ min: 5 })
+    .withMessage("Question title must be between 5 and 255 characters")
+    .custom(atMostCharacters(LIMITS.titleCharacters))
     .withMessage("Question title must be between 5 and 255 characters"),
   body("content")
     .isString()
@@ -21,7 +24,9 @@ export const createQuestionValidation = [
     .withMessage("Question content is required")
     .bail()
     .isLength({ min: 10 })
-    .withMessage("Question content must be at least 10 characters"),
+    .withMessage("Question content must be at least 10 characters")
+    .custom(atMostCharacters(LIMITS.postCharacters))
+    .withMessage(`Question content must be at most ${LIMITS.postCharacters} characters`),
   validationErrorHandler,
 ];
 
@@ -30,7 +35,10 @@ export const getQuestionsValidation = [
     .optional()
     .isString()
     .withMessage("Search must be a string")
-    .trim(),
+    .bail()
+    .trim()
+    .custom(atMostCharacters(LIMITS.keywordSearchCharacters))
+    .withMessage(`Search must be at most ${LIMITS.keywordSearchCharacters} characters`),
   query("mine")
     .optional()
     .isBoolean()
@@ -57,7 +65,9 @@ export const searchQuestionsSemanticValidation = [
     .withMessage("query is required")
     .bail()
     .isLength({ min: 5 })
-    .withMessage("query must be at least 5 characters"),
+    .withMessage("query must be at least 5 characters")
+    .custom(atMostCharacters(LIMITS.aiQueryCharacters))
+    .withMessage(`query must be at most ${LIMITS.aiQueryCharacters} characters`),
   query("k")
     .optional()
     .isInt({ min: 1, max: 20 })
@@ -120,7 +130,9 @@ export const generateQuestionDraftCoachValidation = [
     .notEmpty()
     .withMessage('Question title is required')
     .bail()
-    .isLength({ min: 5, max: 255 })
+    .isLength({ min: 5 })
+    .withMessage('Question title must be between 5 and 255 characters')
+    .custom(atMostCharacters(LIMITS.titleCharacters))
     .withMessage('Question title must be between 5 and 255 characters'),
   body('content')
     .isString()
@@ -131,7 +143,9 @@ export const generateQuestionDraftCoachValidation = [
     .withMessage('Question content is required')
     .bail()
     .isLength({ min: 10 })
-    .withMessage('Question content must be at least 10 characters'),
+    .withMessage('Question content must be at least 10 characters')
+    .custom(atMostCharacters(LIMITS.postCharacters))
+    .withMessage(`Question content must be at most ${LIMITS.postCharacters} characters`),
   validationErrorHandler,
 ];
 
@@ -190,7 +204,9 @@ export const assessAnswerAgainstQuestionValidation = [
     .withMessage('Answer text is required')
     .bail()
     .isLength({ min: 20 })
-    .withMessage('Answer text must be at least 20 characters for a meaningful fit check'),
+    .withMessage('Answer text must be at least 20 characters for a meaningful fit check')
+    .custom(atMostCharacters(LIMITS.postCharacters))
+    .withMessage(`Answer text must be at most ${LIMITS.postCharacters} characters`),
   validationErrorHandler,
 ];
 

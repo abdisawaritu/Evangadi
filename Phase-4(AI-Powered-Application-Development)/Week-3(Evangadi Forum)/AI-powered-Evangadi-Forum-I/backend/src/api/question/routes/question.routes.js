@@ -18,6 +18,7 @@ import {
   assessAnswerAgainstQuestionValidation,
 } from "../validations/question.validation.js";
 import { authenticateUser } from "../../../middleware/authentication.js";
+import { aiRateLimits } from "../../../middleware/rate-limit.js";
 
 const router = express.Router();
 
@@ -30,6 +31,7 @@ router.post(
   "/",
   authenticateUser,
   createQuestionValidation,
+  aiRateLimits.questions,
   createQuestionController,
 );
 
@@ -54,6 +56,7 @@ router.get(
   "/search",
   authenticateUser,
   searchQuestionsSemanticValidation,
+  aiRateLimits.search,
   searchQuestionsSemanticController,
 );
 
@@ -66,6 +69,7 @@ router.post(
   '/draft-coach',
   authenticateUser,
   generateQuestionDraftCoachValidation,
+  aiRateLimits.answers,
   generateQuestionDraftCoachController,
 );
 /**
@@ -89,6 +93,7 @@ router.post(
   '/:questionHash/answer-fit',
   authenticateUser,
   assessAnswerAgainstQuestionValidation,
+  aiRateLimits.answers,
   assessAnswerAgainstQuestionController,
 );
 

@@ -17,21 +17,23 @@ These rules apply to every session, including after context compaction and in a 
 
 ## 2. Current status
 
-| Item | State (verified 2026-12-01, about 00:20 UTC-8) |
+| Item | State (verified 2026-12-01, about 13:10 UTC-8) |
 | --- | --- |
 | Branch | `feature/evangadi-additional-features` (local only, no upstream) |
-| Current commit | The documentation commit containing this file, on top of the Stage 0 commit `f3e05713b99b1c24d472d6d3f49e5878a86bf7c4` |
-| `main` | `c8b977aad69bb56b4742a01e706885cd90e7d3e2`; the branch is 2 commits ahead |
-| Working tree | Clean once the documentation commit is made |
-| Current stage | **Stage 0: committed locally.** CI and Postman not verified; some browser checks not confirmed (section 6) |
-| Next action | Wait for the user's instruction. Stage 1 is not approved |
+| Current commit | The Stage 1 commit (`feat: Stage 1 security hardening (rate limits, input limits, headers, CORS, timeouts)`) on top of `bf560330d900e04a3126de8e5865ef0ee6f6c2e9`; its hash is recorded in the next update |
+| `main` | `c8b977aad69bb56b4742a01e706885cd90e7d3e2` |
+| Working tree | Clean once the Stage 1 commit is made |
+| Current stage | **Stage 1: committed locally after the user's approval.** Browser checks, Postman and CI **not verified** (section 8, Stage 1 record). **Stage 2: decisions approved; implementation starts after this commit** |
+| Databases | `_test` and `_copy_test` are migrated 001–009. The original has **no** migrations applied and must not be migrated or modified without explicit approval. It gained one document (id 21) from a backend outside this project (section 5) |
+| Running this branch | The server **refuses to start against the original database** until it has the migrations this branch needs |
+| Next action | Stage 2 work, then wait for the user's review. Stage 3 is not approved |
 | Pushed or merged | Nothing |
 
 | Stage | Name | Status |
 | --- | --- | --- |
 | 0 | Safety net | Approved and **committed locally** (`f3e0571`), not pushed. CI not verified; browser write steps unconfirmed |
-| 1 | Security hardening | Not started. Next stage; draft prompt **not approved, not issued** |
-| 2 | Roles and secure sessions | Not started |
+| 1 | Security hardening | Approved and **committed locally** (hash in the next update), not pushed. Browser, Postman and CI not verified |
+| 2 | Roles and secure sessions | Decisions approved 2026-12-01; implementation begins after the Stage 1 commit |
 | 3 | Brevo email and accounts | Not started |
 | 4 | Core Q&A and mobile navigation | Not started |
 | 5 | Accepted answers, voting and comments | Not started |
@@ -58,7 +60,7 @@ These rules apply to every session, including after context compaction and in a 
 | --- | --- |
 | Frontend | React 19, React Router, Vite 8, CSS Modules, Axios, react-markdown; ESLint 10 |
 | Frontend tests | Vitest 5.1.2, jsdom 29.1.1, @testing-library/react 16.3.3, @testing-library/dom 10.4.2 |
-| Backend | Node.js (ES modules), Express 5, mysql2, express-validator, JWT, bcryptjs, multer, pdf-parse |
+| Backend | Node.js (ES modules), Express 5, mysql2, express-validator, JWT, bcryptjs, multer, pdf-parse; added in Stage 1: express-rate-limit, helmet, validator |
 | AI | Gemini through `@google/genai` |
 | Database | **MySQL 5.7.24 (MAMP), port 8889**, database `ai-powered-evangadi-forum` |
 | Tools | Node 24.14.1, npm 11.11.0 |
@@ -124,14 +126,21 @@ Exact lines from Prompt 0.1 (section 8) that continue to apply. Condition 3 is q
 | CI database | MySQL 5.7 | 2026-11-30 |
 | Session instructions | A project `CLAUDE.md` that points every session to this tracker | 2026-12-01 |
 | Stage 0 commits | Two local commits with the proposed messages; no push, merge, branch switch or Stage 1 | 2026-12-01 |
+| D3 (resolved) | Minimum password length stays 8, with a blocklist for new passwords; existing accounts are not broken | 2026-12-01 |
+| Stage 1 packages | `express-rate-limit` and `validator` approved; `helmet` already approved | 2026-12-01 |
+| Stage 1 migrations | 008 and 009 approved **for testing on the approved test databases only** | 2026-12-01 |
+| Email compatibility | Preserve existing email login; do not remove Gmail dots or apply provider-specific transformations | 2026-12-01 |
+| Long questions | Test the 16,000-character limit against the Gemini embedding model; save the complete question even if the AI input needs its own limit | 2026-12-01 |
+| Original database | Stage 1: never migrate or modify it, and do not run the modified application against it | 2026-12-01 |
+| Stage 1 commit | Approved for a local commit with the proposed message, after a final review; no push | 2026-12-01 |
+| D1 (resolved) | The four-role permission matrix of section 7 is approved. Instructor and Moderator stay separate; an Instructor gets no moderation or administrator rights. Answer endorsement, educational resources and announcements are **not** added in Stage 2 | 2026-12-01 |
+| D2 (resolved) | Option A: keep Bearer tokens and add database-backed sessions. Every protected request validates the session and the user's current role and status; revoked, expired and suspended sessions are rejected | 2026-12-01 |
+| Stage 2 defaults | Migrations 010 to 013; existing and new users get role `member`; status defaults to `active` and is enforced; local first-administrator script; last-administrator protection; session listing and individual revocation routes; role-aware navigation, logout-all and a forbidden page; no full admin interface until Stage 7; real SQL tests on the test database; tokens without a session id become invalid | 2026-12-01 |
 
 ### Pending
 
 | ID | Question | Recommended default | Needed by |
 | --- | --- | --- | --- |
-| D1 | What does an Instructor do beyond a Member? | Manage categories and tags; lock and unlock discussions | Stage 2 |
-| D2 | Keep Bearer tokens or move to `httpOnly` cookies? | Keep Bearer, add server-side revocation. The token stays readable by page scripts; cookies are safer but change tests, Postman and the mentor contract | Stage 2 |
-| D3 | Minimum password length | Keep 8 (commit `46e8a11`) and add a blocklist; NIST advises 15 for password-only sign-in | Stage 1 |
 | D4 | What can an unverified account do? | Read only; existing accounts are marked verified, except Yahoo-family addresses | Stage 3 |
 | D5 | May an author delete a question that has answers? | No; ask a moderator | Stage 4 |
 | D6 | Process PDFs in the background? | Keep today's behaviour as the default; background mode behind a setting | Stage 10 |
@@ -145,8 +154,13 @@ Exact lines from Prompt 0.1 (section 8) that continue to apply. Condition 3 is q
 - [ ] Confirm where the browser write steps ran: reported complete, but not visible in this project's database (section 6)
 - [ ] Push to GitHub (separate approval; needed to run CI)
 - [ ] Keep or drop the rehearsal database `ai-powered-evangadi-forum_copy_test`
-- [ ] Migrating the original database (not yet requested)
-- [ ] Start of Stage 1, including D3
+- [ ] Migrating the original database (applies 001–009; now needed to use this branch with it)
+- [x] Start of Stage 1, including D3 (2026-12-01)
+- [ ] Review of Stage 1, including the visible behaviour changes listed in its record
+- [x] Stage 1 local commit (approved 2026-12-01)
+- [x] Stage 2 decisions D1 and D2 and defaults (approved 2026-12-01)
+- [ ] Review and commit of Stage 2
+- [ ] Stage 1 manual browser checks (list in the Stage 1 record)
 
 ## 5. Verified facts that adjust the approved roadmap
 
@@ -163,6 +177,21 @@ Found during Stage 0, after the roadmap was approved. Requirements are unchanged
 - The Windows `Documents` folder is redirected to OneDrive: keep database dumps out of it.
 - The roadmap rule "you make the checkpoint commit" is replaced by the standing Git instructions: each approved stage is committed separately; ask before committing.
 
+Found during Stage 1:
+
+- The server checks at start that `users.email_legacy_normalized` exists and refuses to start without it.
+- `gemini-embedding-001` accepts long text but reads only its beginning. In the synthetic English test, a change about 1,600 tokens in altered the vector and a change about 2,400 tokens in did not. This is model behaviour that existed before Stage 1. Similarity between long questions reflects their beginning.
+- Dense text can use much of a per-minute Gemini quota: two test requests were refused with 429 and accepted after a 75-second pause.
+- Express `trust proxy` is not set. Behind a proxy, all users would share one address for the per-address limits: settle this with D9.
+- Rate-limit counts are held in server memory and reset when the server restarts.
+
+Found on 2026-12-01 while the user ran the Stage 1 browser checks (read-only investigation; nothing was changed):
+
+- The original database gained one document (id 21, owner user 4, 9 chunks) at 09:33 local time, between two snapshots taken by this project's tools. Its file is in `C:\Users\HP\Desktop\ai-powered-evangadi-forum\backend\uploads\rag\4\`, a folder outside the individual project. That folder was not opened (it may be the group project). So **a backend started from another folder uses the same database name, and so the original data.** This project's server cannot have written it: it refuses a database without migrations 008 and 009, and its upload folder did not receive the file.
+- Terminal history shows the commands given for the browser checks were pasted with a backtick at the end of each line. In PowerShell that turns the lines into one failing command, so `DB_NAME` and `RAG_UPLOAD_DIR` were most likely never set. Give start commands as one line joined with `;`.
+- The copy database gained one user and no questions, answers or documents; the temporary upload folder was never created. The Stage 1 browser checks are therefore **unconfirmed**, and any that ran may have used the other backend.
+- The original database's structure is unchanged, and no other table changed. Before using any server for a browser check, confirm which backend owns port 3777: this project's server sends security headers such as `x-content-type-options: nosniff`; the older one does not.
+
 ## 6. Stage 0 record
 
 **Status: committed locally on 2026-12-01 after the user's approval. Not pushed. CI and Postman not verified. Browser checks reported complete by the user; the steps that write data are not confirmed (see "Browser checks" below).**
@@ -173,6 +202,8 @@ Found during Stage 0, after the roadmap was approved. Requirements are unchanged
 | --- | --- | --- |
 | `f3e05713b99b1c24d472d6d3f49e5878a86bf7c4` | `chore: Stage 0 safety net (migrations, test database, frontend tests, lint, CI)` | 39 |
 | The commit containing this file (hash to be recorded at the next update) | `docs: add implementation tracker` | 2 |
+
+Hash recorded at the Stage 1 update: the documentation commit is `bf560330d900e04a3126de8e5865ef0ee6f6c2e9`.
 
 Before the first commit: all local checks were re-run (148/148, 4/4, 21/21, lint 0, build passed), and the 41 candidate files held no secrets, `.env` files, uploads or database data.
 
@@ -806,7 +837,302 @@ Please:
 
 ### Stage 1: Security hardening (Low)
 
-**Status: NOT APPROVED / NOT ISSUED.** Not started; no implementation record. This is the next stage.
+**Status: implemented and locally verified on 2026-12-01; approved for a local commit and committed locally (hash in the next update). Browser checks, Postman and CI not verified.** The user issued Prompts 1.1 to 1.3 below. The draft after the record was never issued and is kept for history.
+
+#### Stage 1: prompts used (exact)
+
+**Prompt 1.1: implement Stage 1** (2026-12-01)
+
+~~~~text
+Implement **Stage 1 – Security Hardening** of the Evangadi Forum roadmap.
+
+### 1. Before implementation
+- Read `CLAUDE.md` and `docs/EVANGADI_IMPLEMENTATION_TRACKER.md`.
+- Work only in `AI-powered-Evangadi-Forum-I`, on `feature/evangadi-additional-features`.
+- Verify the actual Git state and Stage 0 status. If Stage 0 is not safely committed or its changes cannot be clearly separated, stop and report before modifying anything.
+- Inspect the existing implementation and identify the exact files that need changes.
+- Do not modify the group project or work on `main`.
+
+### 2. Backend security
+Implement the following:
+
+- Add rate limiting to login and registration using both IP address and email.
+- Add per-user rate limits to every Gemini-powered endpoint.
+- Validate maximum input lengths:
+  - Name: 50 characters
+  - Email: 254 characters
+  - Question and answer: 16,000 characters
+  - Password: maximum 72 bytes
+- Add a password blocklist for new passwords without breaking existing accounts.
+- Add limits to AI inputs.
+- Install and configure `helmet` for security headers.
+- Configure an explicit CORS allowlist, required in production.
+- Add timeouts to embedding calls so requests cannot hang indefinitely.
+- Return appropriate `400`, `403`, and `429` errors instead of unexpected `500` errors.
+- Store new email addresses trimmed and lowercased. Preserve login and duplicate-email matching for older accounts with previously normalized addresses.
+
+### 3. Database
+- Inspect existing account data before applying new maximum-length rules.
+- Add the roadmap's column for identifying accounts whose email addresses were stored using the old normalization format.
+- Use the existing migration system.
+- Never modify the original database directly. Test migrations on the approved test database first.
+
+### 4. Frontend improvements
+- Display clear "Please try again later" messages when rate limits are reached.
+- Add character counters to relevant input fields.
+- Use appropriate longer request timeouts for question posting and AI operations.
+- Fix the search input losing focus while typing.
+- Remove or correct UI promises for features that are not implemented, including reputation, editing, and course-wide RAG.
+- Correct the document library error state and provide a retry option.
+- Add a proper not-found (404) page.
+
+### 5. Testing and verification
+Add or update tests to verify:
+
+- Requests exceeding rate limits return `429`.
+- Normal usage is not incorrectly blocked.
+- Over-length inputs return `400`, not `500`, on every relevant write route.
+- Existing accounts, including dotted Gmail addresses, can still sign in.
+- New hyphenated Yahoo email addresses are stored as typed, after trimming and lowercasing.
+- A hung embedding request ends with a clear error.
+- Search input retains focus while typing.
+- PDF preview and download still work.
+- Existing Stage 0 tests continue passing.
+
+Run backend tests, database tests, frontend tests, lint, and production build.
+
+### 6. Important restrictions
+- Do not implement Stage 2 or any later-stage features.
+- Do not add API routes.
+- Do not introduce unrelated dependencies or services.
+- Preserve existing functionality and user data.
+- Do not commit, push, merge, or switch branches.
+- Do not overwrite existing work.
+
+### 7. Final report and tracker
+After implementation:
+1. Update `docs/EVANGADI_IMPLEMENTATION_TRACKER.md`.
+2. Record changed files, migrations, packages, tests, and results.
+3. List any remaining issues and manual browser checks.
+4. Compare every Stage 1 acceptance criterion against actual evidence.
+5. Clearly report anything not verified.
+
+Stop after Stage 1 and wait for my review and approval before proceeding to Stage 2.
+~~~~
+
+**Prompt 1.2: decisions and restrictions** (2026-12-01)
+
+~~~~text
+I confirm the following decisions for Stage 1:
+
+1. **D3:** Keep the minimum password length at 8 characters and add a password blocklist for new passwords. Do not break existing accounts.
+2. **Packages:** Approve `express-rate-limit` and `validator`. `helmet` is already approved.
+3. **Servers:** I will stop both the backend and frontend before implementation.
+4. **Migrations:** Approve migrations 008 and 009 for testing on the approved test databases only.
+5. Preserve existing email login compatibility. Do not remove Gmail dots or apply provider-specific email transformations.
+6. Test the 16,000-character question limit against the Gemini embedding model. Preserve the complete saved question even if the AI input needs a separate limit.
+
+Proceed with Stage 1 implementation and testing only.
+
+**Important restrictions:**
+- Never migrate or modify the original database.
+- Do not run the modified application against the original database.
+- Do not push, merge, or commit.
+- Do not start Stage 2.
+- Update the implementation tracker with all changes and verification results.
+- Stop after Stage 1 and wait for my review and separate approval for any original-database migration.
+~~~~
+
+**Prompt 1.3: browser checks with the copy database** (2026-12-01)
+
+~~~~text
+I choose Option B: use the separate test database and keep the original database completely untouched.
+
+Please provide the exact browser testing checklist for Stage 1 and guide me through testing the application using:
+
+- Database: `ai-powered-evangadi-forum_copy_test`
+- Separate PDF upload directory: `$env:TEMP\evangadi-stage1-uploads`
+
+Do not migrate, modify, or run the Stage 1 application against the original database.
+
+Do not commit, push, merge, or start Stage 2 yet. I will complete the browser checks and review the implementation tracker first.
+
+After testing, help me investigate any failures and provide the final verification results.
+~~~~
+
+#### Stage 1 record (2026-12-01)
+
+**Commits:** approved by the user on 2026-12-01 (Prompt 2.2) and made locally with the message `feat: Stage 1 security hardening (rate limits, input limits, headers, CORS, timeouts)`; its hash is recorded in the next update. Not pushed. Before committing, all checks were re-run at 13:04: backend 206/206, database 7/7, front end 42/42, lint exit 0, build passed, `git diff --check` clean, no `.env` or upload file in the change, and the secret scan found no secret.
+
+##### What was implemented
+
+| Area | Implemented |
+| --- | --- |
+| Rate limits | Failed sign-ins and registrations by address and email; the seven Gemini-powered routes per user; 429 with `Retry-After`. The upload limit runs before the file is written |
+| Input limits | Name 50, email 254, new password 72 bytes, sign-in password 1,024 characters, title 255, question and answer 16,000, keyword search 255, AI search and document question 2,000, draft helpers 16,000. Characters are counted as code points |
+| Errors | New 403 and 429 error types; oversized or malformed bodies and over-long database values return 400 |
+| Passwords | Minimum 8 kept; small blocklist for new accounts only |
+| Email | New addresses stored trimmed and lowercased only. Accounts flagged as older also match the old normalised form at sign-in and duplicate check |
+| Headers and CORS | `helmet`; unlisted browser origins get 403; an explicit list is required when `NODE_ENV=production` |
+| AI | Embedding requests time out after 20 seconds with 503; at most 10,000 characters of a question are sent to the embedding model; the saved question is complete |
+| Start-up | App construction moved to `src/app.js`; the server refuses a database without the new column |
+| Front end | 429 message; character counters; longer timeouts (posting and search 30 s, draft coach 60 s, document questions 90 s); search box keeps focus; unbuilt promises removed or corrected; library error with "Try again"; 404 page |
+| Documentation | `README.md` and `backend/.env.example` |
+
+Default limits per 15 minutes: failed sign-ins 100 per address, 10 per address and email, 50 per email; registrations 50 per address, 5 per email; per user, AI answers 30 (draft coach, answer fit, document question), searches 60, new questions 20, uploads 20.
+
+##### Dependencies
+
+Backend: `express-rate-limit` ^8.7.5 and `helmet` ^8.3.0, and `validator` 13.15.35 (exact version) as a direct dependency. The lockfile adds `express-rate-limit` 8.7.5, `helmet` 8.3.0 and `ip-address` 10.7.7; none removed or changed. Front end: none.
+
+##### Database migrations and verification
+
+| Migration | Change |
+| --- | --- |
+| `008_add_users_email_legacy_flag.sql` | Adds `users.email_legacy_normalized tinyint(1) NOT NULL DEFAULT 1`, so existing rows are marked as older |
+| `009_default_users_email_legacy_flag.sql` | Changes the default to 0 for new accounts |
+
+`schema.sql` has the column with default 0.
+
+| Database | State |
+| --- | --- |
+| `ai-powered-evangadi-forum_test` | 001–009 applied; empty |
+| `ai-powered-evangadi-forum_copy_test` | 001–009 applied (rehearsal on real data) |
+| `ai-powered-evangadi-forum` (original) | **Not migrated.** No `schema_migrations` table; structure identical to the pre-Stage-0 snapshot (re-checked 01:01) |
+
+- Data check before the change (original, read-only): 20 users; longest first name 12, last name 8, email 43 characters; longest question 307, answer 1,529, title 77. Nothing exceeds the new limits. 9 Gmail and 11 other addresses; no Yahoo, Outlook or iCloud.
+- Copy rehearsal: identical to the original beforehand; 008 and 009 applied; a second run did nothing; all original columns unchanged across the 7 tables; 20 rows marked 1; default 0.
+- Account lookup on the migrated copy: 20 of 20 accounts found by address, all 9 Gmail accounts also through a dotted and `+suffix` spelling, no unrelated matches. Sign-in with the real passwords was **not** tested.
+- A freshly migrated database and a `schema.sql` database match the migrated copy (tables, columns, indexes, foreign keys).
+- Limitation: if 008 is interrupted after the column is added but before it is recorded, running it again fails and needs a manual repair.
+
+##### Gemini embedding test (synthetic text only)
+
+| Input | Result |
+| --- | --- |
+| English, 16,025 characters (3,675 tokens), and code (6,161 tokens) | Accepted; changing the last 800 characters did not change the vector |
+| Amharic (15,583 tokens) and emoji (16,006 tokens) | First refused with 429 (quota), accepted after a 75-second pause |
+| English change at character 7,000 (about token 1,605) / 10,500 (about token 2,408) | Changed / did not change the vector |
+
+The 10,000-character cap limits request size and keeps normalised text within the vector table's column. It does not make the model read more.
+
+##### Test, lint, build and CI results
+
+Re-run 2026-12-01 at 01:00.
+
+| Check | Result | Before Stage 1 |
+| --- | --- | --- |
+| Backend unit tests | 206/206 passed (58 new) | 148 |
+| Database tests (`_test` only) | 7/7 passed (3 new) | 4 |
+| Front-end tests | 42/42 passed in 9 files (21 new) | 21 |
+| Lint | Passed (exit 0) | Passed |
+| Production build | Passed; JavaScript 703.36 kB, CSS 91.97 kB; the large-bundle warning remains | JavaScript 700.60 kB |
+| `git diff --check` | Passed | Passed |
+| GitHub Actions CI | **Not run** (nothing pushed) | Not run |
+
+No existing test assertion was changed; tests were only added. The unit-test environment now sets very high rate limits so that other tests are not blocked.
+
+Other checks, earlier in the same session:
+
+- Clean install without `.env`: backend 206/206, front end 42/42, lint passed.
+- Deliberate breakage: 6 of 6 caught (search remount, answer length limit, answer-fit limit, sign-in limits, embedding timeout, library error state); files restored byte for byte.
+- Real server against `_test`, 10 of 10: refused a database without 008 and 009; refused production without `CORS_ORIGINS`; started after migrating; registration 201; sign-in 200; 401, 401, 401, 429; another account still allowed; unlisted origin 403; PDF download 200 with identical bytes; no limiter warnings.
+- Postman message assertions, offline with a stubbed database: of the RAG collection's requests expecting 400 with a message, 11 matched; 2 need a failed document and were not exercised (their validators and service are unchanged); 5 upload requests were not exercised. Milestone 2 collection (reviewed, not run): its shared checks assert status codes, response shape and that error messages are text; it asserts no message wording or returned email, has no duplicate-registration request, and registers `example.test` addresses that the email change does not alter. This is **not** a Postman run.
+- Secret scan of the changed files: no secret added. One pattern match was checked and is ordinary text, not a copied secret.
+
+##### Acceptance criteria compared with evidence
+
+| Roadmap criterion | Evidence | Verdict |
+| --- | --- | --- |
+| The request after the limit returns 429; normal use is unaffected | `rate-limit.test.js` (sign-in, registration, seven AI routes, successful sign-ins not counted, other routes not limited); live 401, 401, 401, 429 | Met in tests and live server |
+| Over-long input returns 400, never 500, on every write route | `security.test.js` case table, oversized and malformed bodies, column overflow; database test at the maximums | Met in automated tests |
+| Existing accounts, including dotted Gmail, still sign in; a new hyphenated Yahoo address is stored as typed | Database tests; account lookup on the copy | Met in tests. Real accounts' passwords **not tested** |
+| A hung embedding call ends with a clear error | `embedding-timeout.test.js` with a stubbed network | Met with a stub; not observed against Gemini |
+| In a browser, typing in search keeps focus; PDF preview still works | `Navbar.test.jsx` (jsdom); header test; live PDF download | **Not verified in a browser** |
+
+| Prompt 1.1 test item | Verdict |
+| --- | --- |
+| Requests over limits return 429; normal use not blocked | Verified by tests and live server |
+| Over-length input returns 400 on every relevant write route | Verified by automated tests |
+| Existing and dotted Gmail accounts sign in | Verified with test accounts; lookup only for real ones |
+| Hyphenated Yahoo stored as typed | Verified by database test |
+| Hung embedding ends with a clear error | Verified with a stub |
+| Search keeps focus while typing | Verified in jsdom only |
+| PDF preview and download still work | Download and headers verified over HTTP; **preview not verified** |
+| Existing Stage 0 tests pass | Verified |
+| Backend, database, front-end tests, lint, build | Verified (table above) |
+
+"Done means" checklist: earlier and new tests, lint, front-end tests, build, server start (`_test` only), migration on a copy, README and `.env.example` are done. **Postman run and manual register, sign-in, ask, answer, upload, search and cited answer are not done.**
+
+##### Visible behaviour changes (for review)
+
+- Rate limits can now answer 429. Repeated Postman runs within 15 minutes may reach them.
+- On registration and sign-in, a missing or wrong-type field now gets one message instead of several.
+- New addresses are stored as typed, so dotted spellings of one Gmail mailbox can become separate accounts. The old form is used only to match older accounts and to group rate limits.
+- Browser requests from unlisted origins get 403 without CORS headers. A deployment on one origin must list it.
+- Production refuses to start without `CORS_ORIGINS`.
+- Oversized request bodies return 400.
+- Unknown addresses show a 404 page instead of redirecting.
+- Wording: "Course RAG" became "Knowledge base" (anchor `#knowledge-base`) with a rewritten description; reputation, editing, "follow threads" and "weekly stand-ups" promises removed; "Mentors" became "Helpers" on the question form.
+
+##### Changed files
+
+Modified (37, 664 insertions and 212 deletions, not counting this tracker):
+
+- Root: `README.md`
+- `backend/`: `.env.example`, `index.js`, `package.json`, `package-lock.json`
+- `backend/db/`: `schema.sql`, `unit-test-env.js`; `backend/db-tests/forum.dbtest.js`
+- `backend/src/api/`: `answer/validations/answer.validation.js`; `auth/routes/auth.routes.js`, `auth/service/auth.service.js`, `auth/validations/auth.validation.js`; `question/routes/question.routes.js`, `question/service/vector.service.js`, `question/validations/question.validation.js`; `rag/routes/rag.routes.js`, `rag/service/ragGemini.service.js`
+- `backend/src/`: `middleware/error-handler.js`, `utils/errors/index.js`
+- `frontend/src/`: `App.jsx`; components `Footer`, `Layout`, `Navbar`, `RagAskPanel`, `RagLibrary`, `RagSearchPanel`; pages `Auth`, `Dashboard`, `Landing`, `MyQuestions`, `PostQuestion`, `QuestionDetails`, `RagDocuments`; services `core/api.client.js`, `core/api.client.test.js`, `question/question.service.js`, `rag/rag.service.js`
+
+New (23):
+
+- `backend/db/`: `assert-database-ready.js`, the two migrations
+- `backend/src/`: `app.js`, `config/cors.js`, `middleware/rate-limit.js`, `utils/limits.js`, `utils/with-timeout.js`, `api/auth/email.js`, `api/auth/password-blocklist.js`
+- `backend/test/`: `embedding-timeout.test.js`, `rate-limit.test.js`, `security.test.js`
+- `frontend/src/`: `lib/limits.js`; `components/CharacterCount/` (component and styles); `components/Navbar/Navbar.test.jsx`; `pages/NotFound/` (page, styles, test); `pages/RagDocuments/RagDocuments.test.jsx`; `pages/inputLimits.test.jsx`; `services/timeouts.test.js`
+
+##### Remaining issues
+
+- Browser checks, Postman collections, CI and live end-to-end Gemini flows in the app are not verified.
+- The original database is not migrated.
+- The password blocklist is a small starter list.
+- Rate limits are in memory; `trust proxy` is not set.
+- API guides other than the README were not updated for the new limits.
+
+##### Manual browser checks (not done)
+
+Use the original database only after approving its migration. Otherwise use `_test` (empty) or `_copy_test` (real accounts), **always with a temporary upload folder**, because stored document paths are relative to that folder. In PowerShell, in `backend/`:
+
+```powershell
+$env:DB_NAME = "ai-powered-evangadi-forum_copy_test"
+$env:RAG_UPLOAD_DIR = "$env:TEMP\evangadi-stage1-uploads"
+npm run dev
+```
+
+Close that terminal afterwards so the two variables do not carry over. Older documents in the copy have no file in the temporary folder.
+
+- [ ] Register a new account: counters, password under 8 and a common password refused
+- [ ] Sign in with an existing account, including a Gmail address typed with dots (copy or original)
+- [ ] Enter a wrong password 11 times: "try again later" appears
+- [ ] Type in the search box without losing focus, also starting from another page
+- [ ] Check the counters on the question, answer and document forms
+- [ ] Ask a question and answer it from a second account
+- [ ] Upload a PDF, preview it, open or download it, search it and get a cited answer
+- [ ] Stop the backend, open the Knowledge base: error and "Try again"; restart and retry
+- [ ] Open an unknown address: 404 page
+- [ ] Check the landing and footer wording and the Knowledge base link
+- [ ] Browser console shows no CORS error at the frontend's address
+- [ ] Run both Postman collections against a disposable database
+- [ ] After an approved push: confirm the CI run passes
+
+**Outcome so far (2026-12-01):** the user reported the checks done, but the databases show no matching activity in `_copy_test` (one new user, no questions, answers or uploads) and an upload appeared in the **original** through a backend from another folder (section 5). Treat every item above as **not verified** and repeat them with the commands below, which avoid the backtick problem. First confirm the right backend owns port 3777.
+
+```powershell
+cd "c:\Users\HP\Desktop\Evangadi\Phase-4(AI-Powered-Application-Development)\Week-3(Evangadi Forum)\AI-powered-Evangadi-Forum-I\backend"
+$env:DB_NAME = "ai-powered-evangadi-forum_copy_test"; $env:RAG_UPLOAD_DIR = "$env:TEMP\evangadi-stage1-uploads"; npm run dev
+```
 
 #### DRAFT PROMPT for Stage 1: Security hardening (NOT APPROVED / NOT ISSUED)
 
@@ -891,7 +1217,425 @@ Objective: close the cheap, serious gaps and fix small visible faults.
 
 ### Stage 2: Roles and secure sessions (High)
 
-**Status: NOT APPROVED / NOT ISSUED.** Not started; no implementation record.
+**Status: decisions approved 2026-12-01; implementation begins after the Stage 1 commit.** The user issued Prompts 2.1 and 2.2 below. The draft after them was never issued and is kept for history.
+
+#### Stage 2: prompts used (exact)
+
+**Prompt 2.1: Stage 2 start, inspection and decisions** (2026-12-01)
+
+~~~~text
+# Stage 2: Roles and Secure Sessions — Implementation
+
+We have completed and manually tested Stage 1 of the Evangadi Forum individual project. I now authorize you to begin Stage 2 implementation according to the approved implementation roadmap.
+
+## 1. Strict project boundaries
+
+This is my **individual project only**.
+
+- Project folder: `AI-powered-Evangadi-Forum-I`
+- GitHub repository: `github.com/abdisawaritu/Evangadi`
+- Development branch: `feature/evangadi-additional-features`
+
+Before doing anything, verify that:
+- You are inside the correct individual project folder.
+- The current Git branch is exactly `feature/evangadi-additional-features`.
+- You are not working on `main`.
+- You are not inspecting or modifying the group project.
+- Stage 1 changes and the existing working tree are preserved.
+
+If the project root or branch is incorrect, stop and report the issue.
+
+**Git restrictions:**
+- Do not create another development branch.
+- Do not commit or push changes.
+- Do not merge or delete branches.
+- Do not discard, overwrite, or reset existing work.
+- Do not modify unrelated files or features.
+- Do not expose secrets, credentials, tokens, or environment variables.
+
+## 2. First: inspect the project and Stage 1
+
+Before implementation, inspect:
+
+1. `CLAUDE.md`
+2. `docs/EVANGADI_IMPLEMENTATION_TRACKER.md`
+3. The approved roadmap and relevant project documentation.
+4. Current authentication and authorization implementation.
+5. User database schema and existing migrations.
+6. JWT generation and verification.
+7. Authentication middleware and protected routes.
+8. Frontend authentication state and route protection.
+9. Existing tests and test database configuration.
+
+Confirm that Stage 1 is complete based on the current code, tracker, and available test evidence.
+
+Do not repeat Stage 1 implementation or modify its behavior unnecessarily.
+
+Provide a concise assessment of the existing authentication architecture and identify exactly what must change for Stage 2.
+
+## 3. Resolve outstanding decisions before modifying code
+
+Two Stage 2 decisions were not finalized in the earlier roadmap.
+
+### Decision A: Instructor permissions
+
+The proposed roles are:
+
+- Member
+- Instructor
+- Moderator
+- Admin
+
+The earlier recommendation for Instructor permissions included:
+- Managing categories and tags.
+- Locking and unlocking discussions.
+
+Other previously discussed possibilities included:
+- Endorsing answers.
+- Managing educational resources.
+- Publishing announcements.
+
+Inspect the existing system and present a clear proposed permission matrix for all four roles.
+
+Distinguish between:
+- Permissions shared by multiple roles.
+- Instructor-specific permissions.
+- Moderator-specific permissions.
+- Admin-only permissions.
+
+Do not assume that instructors automatically have moderator or administrator permissions.
+
+**Stop and ask me to approve the final Instructor permissions and permission matrix before implementation.**
+
+### Decision B: Session architecture
+
+Present these two options with their advantages, disadvantages, security implications, and impact on the existing application:
+
+**Option A — Keep bearer JWT authentication and introduce database-backed sessions**
+- Preserve the current bearer-token approach.
+- Associate authenticated tokens with server-side session records.
+- Support individual session revocation.
+- Support logout from all devices.
+- Check session validity during protected requests.
+
+**Option B — Move to HTTP-only cookie authentication**
+- Store authentication credentials in secure HTTP-only cookies.
+- Implement appropriate CSRF protection.
+- Update frontend authentication requests and backend middleware.
+- Implement session revocation and logout-all.
+
+Recommend the option that best fits the existing codebase and the project's requirements.
+
+Do not change authentication architecture until I explicitly approve the option.
+
+After presenting both decisions, stop and wait for my approval. Do not modify source files during this decision phase.
+
+## 4. Implementation scope after approval
+
+After I approve the permission matrix and session architecture, implement Stage 2 only.
+
+### A. Role system
+
+Implement the following roles:
+
+1. `member`
+2. `instructor`
+3. `moderator`
+4. `admin`
+
+Requirements:
+
+- Add a reliable role field or equivalent role relationship to the database.
+- Use a safe migration that preserves all existing users and data.
+- Existing users must receive the approved default role.
+- Do not allow users to assign or change their own roles.
+- Do not trust role information supplied by the frontend.
+- Validate role assignments on the backend.
+- Keep role names and permission definitions consistent across the backend and frontend.
+
+### B. Backend authorization and RBAC
+
+Implement reusable role-based access control (RBAC).
+
+Requirements:
+
+- Create reusable authorization middleware or guards.
+- Authenticate the user before checking their permissions.
+- Enforce permissions on the backend, not just by hiding frontend buttons.
+- Protect every role-restricted endpoint.
+- Return appropriate HTTP status codes:
+  - `401 Unauthorized` for unauthenticated requests.
+  - `403 Forbidden` for authenticated users without permission.
+- Avoid duplicating permission logic across controllers.
+- Follow the existing project architecture and coding conventions.
+
+### C. Secure session management
+
+Implement the session architecture I approve.
+
+Required capabilities:
+
+- Create and track authenticated sessions.
+- Associate sessions with the correct user.
+- Validate session status during protected requests.
+- Support individual session revocation.
+- Support logout.
+- Support logout from all devices.
+- Reject expired or revoked sessions.
+- Ensure that a revoked session cannot continue accessing protected endpoints.
+- Handle invalid, expired, and missing sessions safely.
+
+Preserve compatibility with the existing authentication behavior wherever possible.
+
+### D. Administrative role management
+
+Implement secure administrative role assignment.
+
+Requirements:
+
+- Only authorized administrators can change user roles.
+- Validate the requested role against the approved role list.
+- Prevent ordinary users from escalating their own privileges.
+- Protect against unauthorized role changes.
+- Record role changes in an audit log, including the acting administrator, affected user, previous role, new role, and timestamp.
+- Do not allow the system to accidentally remove its last administrator.
+- Provide a safe first-administrator initialization script or documented setup procedure.
+
+The first-administrator setup must not expose an insecure public endpoint for creating administrators.
+
+### E. Frontend integration
+
+Update the frontend to reflect the approved role and session system.
+
+Requirements:
+
+- Keep the existing application design and functionality.
+- Display role-appropriate navigation and controls.
+- Prevent unauthorized users from accessing restricted frontend routes.
+- Show appropriate unauthorized or forbidden messages.
+- Support logout and logout-all where appropriate.
+- Keep frontend role information synchronized with authenticated backend state.
+- Do not treat frontend route protection as a replacement for backend authorization.
+- Avoid unnecessary UI redesign.
+
+## 5. Database and migration requirements
+
+- Follow the migration system established in Stage 0.
+- Create new migrations for Stage 2 changes.
+- Never modify the original production or development database directly.
+- Use the designated test database for migration and testing.
+- Preserve existing users, questions, answers, documents, vectors, and relationships.
+- Make migrations safe and repeatable where the existing migration system supports it.
+- Verify migration rollback or recovery procedures where supported.
+- Do not use destructive schema replacement.
+
+Before applying migrations, explain what each migration changes.
+
+## 6. Security requirements
+
+Pay particular attention to:
+
+- Privilege escalation.
+- Role spoofing.
+- Unauthorized role assignment.
+- Session fixation.
+- Token/session replay.
+- Revoked-session reuse.
+- Unauthorized access to protected API endpoints.
+- Administrative privilege protection.
+- Last-administrator protection.
+- Sensitive information in logs and error responses.
+
+Never rely on the frontend to enforce security.
+
+Do not introduce unnecessary authentication packages or replace existing dependencies without explaining why.
+
+## 7. Testing requirements
+
+Create or update automated tests for all Stage 2 functionality.
+
+### Role tests
+- A new user receives the approved default role.
+- A member cannot access instructor-only features.
+- An instructor cannot access moderator-only features unless explicitly permitted.
+- A moderator cannot access admin-only features.
+- An administrator can perform approved administrative operations.
+- Users cannot modify their own roles.
+- Unauthorized role changes are rejected.
+
+### Session tests
+- A valid session can access protected endpoints.
+- An expired session is rejected.
+- A revoked session is rejected.
+- Logout invalidates the intended session.
+- Logout-all invalidates all sessions belonging to the user.
+- Another user's session cannot be revoked by an unauthorized user.
+- Existing authentication compatibility is preserved as approved.
+
+### Administrative tests
+- Authorized administrators can assign approved roles.
+- Non-admin users cannot assign roles.
+- Invalid roles are rejected.
+- Role changes are recorded in the audit log.
+- The last administrator cannot be accidentally removed.
+
+### Regression tests
+- Existing registration and login still work.
+- Existing protected Q&A functionality still works.
+- Existing RAG functionality still works.
+- Stage 1 security behavior remains intact.
+- No existing application data is lost.
+
+Use the project's existing test tools and conventions. Do not replace meaningful tests with mocked tests that fail to verify the actual authorization behavior.
+
+## 8. Development workflow
+
+Work incrementally:
+
+1. Inspect the project and report the current architecture.
+2. Present the permission matrix and session strategy.
+3. Wait for my approval.
+4. Update the implementation plan.
+5. Implement database migrations.
+6. Implement backend role and permission logic.
+7. Implement session management.
+8. Implement administrative role assignment and audit logging.
+9. Integrate frontend role-aware behavior.
+10. Run automated tests.
+11. Run lint and production builds.
+12. Test important workflows against the separate test database.
+13. Review security, regression risks, and changed files.
+14. Update the implementation tracker.
+
+Do not implement all changes blindly in one large operation. Work in small, verifiable steps.
+
+## 9. Documentation and tracker
+
+Update `docs/EVANGADI_IMPLEMENTATION_TRACKER.md` with:
+
+- Stage 2 scope.
+- Approved decisions.
+- Database migrations.
+- Implemented features.
+- Modified and newly created files.
+- Automated test results.
+- Manual test results.
+- Known limitations.
+- Remaining work.
+
+Clearly distinguish:
+- Fully implemented.
+- Partially implemented.
+- Missing.
+- Needs verification.
+
+Do not claim a feature is complete merely because code exists.
+
+## 10. Final report
+
+When Stage 2 implementation and testing are finished, provide:
+
+1. Summary of implemented functionality.
+2. Final role and permission matrix.
+3. Explanation of the session architecture.
+4. Database changes and migration names.
+5. Important backend and frontend changes.
+6. New and updated files.
+7. Automated test results, including exact pass/fail counts.
+8. Manual tests still required.
+9. Security considerations and known limitations.
+10. Remaining tasks before Stage 3.
+11. Confirmation that the original database was not modified.
+12. Confirmation of the current Git branch and working-tree status.
+
+**Do not commit or push anything.** Wait for my review and explicit approval before creating any Git commit.
+
+## Final instruction
+
+Implement only Stage 2. Do not begin Stage 3, email integration, password reset, email verification, notifications, or unrelated features.
+
+Start with inspection and the two outstanding decisions. Wait for my approval before changing source code.
+~~~~
+
+**Prompt 2.2: decisions, Stage 1 commit approval and authorisation** (2026-12-01)
+
+The placeholders in square brackets are the user's own text.
+
+~~~~text
+Thank you for completing the inspection. I have reviewed your findings and the proposed Stage 2 architecture.
+
+### 1. Original database investigation
+
+I do not want the original database modified or migrated.
+
+The backend I used was started from: [from the ai powered evangadi forum -i    not the group one ].
+
+I ran the Stage 1 browser tests using: [provide the backend terminal, database, and frontend location, if known].
+
+If I cannot confidently identify the backend that created PDF document 21 or the exact database used during browser testing, please investigate further using read-only checks. Do not guess, modify, or migrate the original database.
+
+### 2. Stage 1 approval
+
+I approve the Stage 1 implementation for a local commit, subject to one final review.
+
+Before committing:
+- Verify the current branch.
+- Review all modified and new files.
+- Confirm no secrets or unrelated changes are included.
+- Confirm the Stage 1 tests and tracker are consistent.
+- Preserve all existing work.
+
+Use the proposed commit message:
+
+`feat: Stage 1 security hardening (rate limits, input limits, headers, CORS, timeouts)`
+
+Do not push to GitHub.
+
+### 3. Decision A — Permissions
+
+I approve the proposed four-role permission matrix:
+
+- Member
+- Instructor
+- Moderator
+- Admin
+
+Keep Instructor and Moderator as separate roles. Instructors may manage categories and tags and lock/unlock discussions, but must not automatically receive moderation or administrator permissions.
+
+Do not add answer endorsement, educational resources, or announcements in Stage 2.
+
+### 4. Decision B — Session architecture
+
+I choose **Option A: Keep bearer JWT authentication and introduce database-backed sessions**.
+
+Preserve the existing bearer-token approach while implementing session creation, validation, individual revocation, logout, and logout-all.
+
+Every protected request must validate the session and current user role. Revoked, expired, or suspended sessions must be rejected.
+
+### 5. Additional defaults
+
+I approve the proposed defaults:
+
+- Migrations 010–013.
+- Existing users receive the member role.
+- New accounts receive the member role by default.
+- Account status defaults to active and is enforced.
+- Local first-administrator promotion script.
+- Protection against removing the last administrator.
+- The proposed session listing and individual revocation routes.
+- Role-aware frontend navigation, logout-all, and forbidden page.
+- No full admin interface until Stage 7.
+- Real SQL tests against the separate test database.
+- Existing JWTs without session IDs become invalid after Stage 2.
+
+### Implementation authorization
+
+You may begin Stage 2 after the Stage 1 commit is safely completed and the database/testing discrepancy has been investigated.
+
+Keep the original database untouched. Implement only Stage 2, update the implementation tracker, and run the required tests.
+
+Do not push, merge, or begin Stage 3. Wait for my review and explicit approval before any further commit.
+~~~~
 
 #### DRAFT PROMPT for Stage 2: Roles and secure sessions (NOT APPROVED / NOT ISSUED)
 
@@ -919,6 +1663,8 @@ Start **Stage 2: Roles and secure sessions** only.
 **Packages needing approval before installation:** None under the D2 default; `cookie` only if D2 changes to cookies.
 
 **Constraints verified after the roadmap was approved:** `CHECK` is ignored, so validate role and status in code. Declare timestamp nullability and defaults explicitly; state `utf8mb4` on new tables. The original database does not yet have even the baseline migrations. Code that needs a new column or table fails against it until it is migrated: back it up, rehearse on a copy, then ask for explicit approval before migrating it.
+
+**Added after Stage 1:** Test baselines are 206 backend, 7 database and 42 front-end tests. Build HTTP tests on `createApp()` in `backend/src/app.js`. Authentication middleware is still synchronous. Extend the start-up check (`db/assert-database-ready.js`) for any column this stage requires. New migrations start at `010`.
 
 **Relevant findings from the roadmap** (line numbers as found before Stage 0; re-check them)
 
@@ -1894,3 +2640,10 @@ Append new entries at the end. Do not edit earlier ones.
 | 2026-12-01 | Observation: the reported question, answer and PDF steps left no trace in this project's databases or uploads folder (section 6) |
 | 2026-12-01 | Stage 0 committed locally as `f3e05713b99b1c24d472d6d3f49e5878a86bf7c4` |
 | 2026-12-01 | Tracker updated, to be committed as `docs: add implementation tracker` |
+| 2026-12-01 | Stage 1 approved with D3 confirmed; packages approved; migrations 008 and 009 approved for the test databases only |
+| 2026-12-01 | Stage 1 implemented; migrations rehearsed on the copy and test databases; original database not migrated |
+| 2026-12-01 | All local checks re-run at 01:00: 206 backend, 7 database, 42 front-end tests, lint and build passed. Browser, Postman and CI not verified |
+| 2026-12-01 | Tracker updated for Stage 1; nothing committed or pushed; awaiting review |
+| 2026-12-01 | Stage 1 browser checks reported complete by the user; read-only checks found a document added to the original database by a backend outside this project, and no matching activity in the copy (section 5). Stage 1 browser checks recorded as unconfirmed |
+| 2026-12-01 | Stage 1 re-verified (backend 206, database 7, front end 42, lint, build, `git diff --check`, secret scan) and committed locally with the user's approval |
+| 2026-12-01 | Stage 2 decisions D1 and D2 and defaults approved; Stage 2 implementation authorised after the Stage 1 commit |
