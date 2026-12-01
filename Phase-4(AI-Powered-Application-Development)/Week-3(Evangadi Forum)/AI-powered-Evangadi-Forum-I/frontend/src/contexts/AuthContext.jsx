@@ -1,32 +1,24 @@
-import { createContext, useContext, useState, useEffect } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { authService } from "../services/auth/auth.service.js";
+import { AuthContext } from "./auth-context.js";
 
-/**
- * Authentication Context providing user state and auth methods.
- */
-const AuthContext = createContext(undefined);
+/** The saved session, or null. localStorage is synchronous. */
+function readStoredUser() {
+  const token = authService.getStoredToken();
+  const storedUser = authService.getStoredUser();
+  return token && storedUser ? storedUser : null;
+}
 
 /**
  * AuthProvider component that wraps the app to provide authentication context.
  */
 export function AuthProvider({ children }) {
-  // Authentication state
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  // Authentication state: restored from localStorage for the first render.
+  const [user, setUser] = useState(readStoredUser);
+  // True while a register or login request is running.
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-
-  // Initialize user state from localStorage on mount
-  useEffect(() => {
-    const token = authService.getStoredToken();
-    const storedUser = authService.getStoredUser();
-
-    if (token && storedUser) {
-      setUser(storedUser);
-    }
-
-    setLoading(false);
-  }, []);
 
   /**
    * Registers a new user. Does not automatically log them in.
@@ -37,8 +29,6 @@ export function AuthProvider({ children }) {
     try {
       const { user } = await authService.register(userData);
       return { success: true, user };
-    } catch (error) {
-      throw error;
     } finally {
       setLoading(false);
     }
@@ -54,8 +44,6 @@ export function AuthProvider({ children }) {
       const { user } = await authService.login(credentials);
       setUser(user);
       return { success: true };
-    } catch (error) {
-      throw error;
     } finally {
       setLoading(false);
     }
@@ -81,18 +69,4 @@ export function AuthProvider({ children }) {
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
-
-/**
- * Custom hook to access the authentication context.
- * @throws {Error} If used outside of AuthProvider
- */
-export function useAuth() {
-  const context = useContext(AuthContext);
-
-  if (context === undefined) {
-    throw new Error("useAuth must be used within an AuthProvider");
-  }
-
-  return context;
 }

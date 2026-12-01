@@ -17,5 +17,10 @@ export default defineConfig([
       globals: globals.browser,
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
+    rules: {
+      // A leading underscore marks a parameter that is deliberately unused,
+      // e.g. `({ node: _n, ...props })` keeps `node` off the DOM element.
+      'no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+    },
   },
 ])

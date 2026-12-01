@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { Link, useParams } from "react-router-dom";
-import { useAuth } from "../../contexts/AuthContext";
+import { useAuth } from "../../contexts/useAuth.js";
 import { isAuthoredByUser } from "../../lib/utils";
 import { answerService } from "../../services/answer/answer.service.js";
 import {

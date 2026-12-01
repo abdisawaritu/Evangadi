@@ -13,7 +13,7 @@ import {
   EyeOff,
   MessageSquare,
 } from "lucide-react";
-import { useAuth } from "../../contexts/AuthContext";
+import { useAuth } from "../../contexts/useAuth.js";
 import cohortAvatars from "../../assets/cohort-avatars.svg";
 import styles from "./Auth.module.css";
 

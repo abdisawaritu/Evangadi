@@ -18,7 +18,7 @@ import {
   FileText,
   Database,
 } from "lucide-react";
-import { useAuth } from "../../contexts/AuthContext";
+import { useAuth } from "../../contexts/useAuth.js";
 import styles from "./Landing.module.css";
 
 export default function Landing() {

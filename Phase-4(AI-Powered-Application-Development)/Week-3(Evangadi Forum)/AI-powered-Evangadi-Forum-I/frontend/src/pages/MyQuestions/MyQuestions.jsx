@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { MessageSquare, Plus } from "lucide-react";
 import { Link } from "react-router-dom";
-import { useAuth } from "../../contexts/AuthContext";
+import { useAuth } from "../../contexts/useAuth.js";
 import { questionService } from "../../services/question/question.service.js";
 import { isAuthoredByUser, timeAgo } from "../../lib/utils";
 import pageStates from "../../styles/pageStates.module.css";

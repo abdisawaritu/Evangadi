@@ -1,5 +1,13 @@
 -- Database Schema for Evangadi Forum
--- Platform: MySQL 
+-- Platform: MySQL
+--
+-- !! WARNING: DESTRUCTIVE !!
+-- This script DROPS every table below, permanently deleting all users,
+-- questions, answers and documents, then recreates them empty.
+-- Use it only to set up a brand-new, empty database.
+-- Never run it against a database that holds data you want to keep.
+-- For existing databases and all schema changes, use the migrations in
+-- db/migrations (npm run db:migrate).
 
 SET FOREIGN_KEY_CHECKS = 0;
 

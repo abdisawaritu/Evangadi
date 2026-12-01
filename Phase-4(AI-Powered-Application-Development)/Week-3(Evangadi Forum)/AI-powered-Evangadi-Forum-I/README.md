@@ -62,7 +62,7 @@ that are difficult to associate with the original discussion.
 | Authentication and validation | `jsonwebtoken`, `bcryptjs`, `express-validator` |
 | AI integration | Google GenAI SDK (`@google/genai`) for text generation and embeddings |
 | Other backend dependencies | `cors`, `dotenv`, `http-status-codes`, `multer`, `pdf-parse` |
-| Development and verification | npm scripts, ESLint, Vite build, Node's built-in test runner, Postman collection |
+| Development and verification | npm scripts, ESLint, Vite build, Node's built-in test runner, Vitest with Testing Library, SQL migrations, GitHub Actions, Postman collection |
 
 `multer` (PDF upload) and `pdf-parse` (text extraction) are used by the RAG
 document routes under `/api/rag`.
@@ -77,7 +77,10 @@ AI-powered-Evangadi-Forum-I/
 ├── backend/
 │   ├── db/
 │   │   ├── config.js
-│   │   └── schema.sql
+│   │   ├── migrate.js         # Migration runner
+│   │   ├── migrations/        # Numbered .sql files, one statement each
+│   │   └── schema.sql         # Destructive: new, empty databases only
+│   ├── db-tests/              # Tests against a real *_test database
 │   ├── docs/
 │   │   └── RAG_API_FRONTEND_INTEGRATION.md   # RAG API contract
 │   ├── postman/
@@ -233,7 +236,9 @@ expose the owner id or server storage path. The full RAG contract is in
 
 ### Database
 
-`backend/db/schema.sql` defines:
+The migrations in `backend/db/migrations` define the tables below.
+`backend/db/schema.sql` produces the same structure on MySQL 5.7; newer versions
+would also enforce its `CHECK` constraints and treat its timestamps differently.
 
 - `users`, `questions`, `answers`, and `question_vectors` for the forum.
 - `documents`, `document_chunks`, and `document_chunk_vectors` for the
@@ -270,20 +275,36 @@ There is no root-level package manifest; install dependencies in both packages.
 
 ### Create and initialize the database
 
-Create the database first; `schema.sql` does not create or select a database.
+Create the database first, then set up `backend/.env` (see the next section).
 For example:
 
 ```bash
 mysql -u <mysql-user> -p -e "CREATE DATABASE evangadi_forum CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-mysql -u <mysql-user> -p evangadi_forum < backend/db/schema.sql
 ```
 
-On Windows, these commands can be run from Git Bash, or create the database and
-execute `backend/db/schema.sql` against it in MySQL Workbench.
+Create the tables with the migrations, from `backend/`:
 
-> **Warning:** `schema.sql` drops and recreates its tables. Import it only into
-> a new or disposable development database. Re-running it will delete existing
-> data in those tables.
+```bash
+npm run db:status
+npm run db:migrate -- --confirm-database=evangadi_forum
+```
+
+- Migrations are the numbered files in `db/migrations`. Applied files are
+  recorded, with a checksum, in the `schema_migrations` table. Running the
+  command again applies only new files.
+- A database whose name does not end in `_test` is migrated only when its exact
+  name is repeated in `--confirm-database`.
+- To target another database, add `--database=<name>`.
+- **Back up a database that holds data before migrating it.** MySQL commits
+  table changes immediately, so a failed migration cannot be rolled back.
+- Never edit an applied migration; add a new numbered file. Each file holds one
+  statement and states `utf8mb4` for any new table. The project targets MySQL
+  5.7, which ignores `CHECK` constraints.
+- The baseline files (001–007) create each table only when it is absent. They do
+  not verify or change a table that already exists.
+
+> **Warning:** `backend/db/schema.sql` **drops and recreates** every table. Use
+> it only for a new, empty database. Running it on existing data deletes it.
 
 No seed-data script is included.
 
@@ -367,9 +388,9 @@ npm run dev
 Open the local URL printed by Vite (normally `http://localhost:5173`). Sign up,
 then sign in; protected pages require a valid JWT.
 
-The backend package also has an `npm run dev` script, but it invokes `nodemon`,
-which is not declared or installed by the current backend package. `npm start`
-is the available script that uses Node directly.
+For development, `npm run dev` in `backend/` runs `node --watch`, which
+restarts the server when a source file changes. Restart it yourself after
+editing `backend/.env`.
 
 ## Testing
 
@@ -384,26 +405,43 @@ npm test
 
 The tests cover question creation and transaction failures, answer creation and
 self-answer rejection, API validation/authentication, AI service response
-handling, and all seven RAG endpoints (upload pipeline, metadata and list, file
-streaming and deletion, semantic search, grounded query). The suite uses
-controlled test dependencies; it does not prove live Gemini availability or a
-complete database-backed browser workflow.
+handling, all seven RAG endpoints (upload pipeline, metadata and list, file
+streaming and deletion, semantic search, grounded query), and the migration
+runner. The database and Gemini are replaced by test doubles; `npm test` also
+points the database settings at an unreachable address and clears the Gemini
+key.
+
+Database tests run against a real MySQL database:
+
+```bash
+cd backend
+npm run test:db
+```
+
+They use `TEST_DB_NAME`, or `<DB_NAME>_test` if it is not set, and refuse any
+name that does not end in `_test`. Create that database and grant your database
+user access to it first. The tests apply pending migrations, cover registration,
+asking, answering and document ownership with supplied embeddings (no Gemini
+calls), and delete the records they create.
 
 ### Frontend
 
 ```bash
 cd frontend
 npm run lint
+npm test
 npm run build
 ```
 
-The build checks production bundling. The lint script is present; check its
-output for existing source lint issues.
+`npm test` runs the Vitest tests (route guard, authentication context, API
+client and PDF upload checks). `npm run test:watch` reruns them on changes.
 
-`npm test` and `npm run test:watch` are listed in the frontend package scripts,
-but Vitest is not included in the frontend dependencies or lockfile. The test
-command therefore cannot currently run without first restoring/configuring the
-test runner. No frontend test files are currently present.
+### Continuous integration
+
+`.github/workflows/evangadi-forum-individual-ci.yml`, at the root of the Git
+repository, runs the backend unit and database tests (MySQL 5.7) and the
+frontend lint, tests and build. It runs only when this project or the workflow
+file changes, and needs no secrets.
 
 The Knowledge Base UI was verified end to end in a headless browser against the
 running backend, database and Gemini (library states, upload, delete, reader,
@@ -450,8 +488,8 @@ it creates.
   - There is no rate limiting on the Gemini-backed RAG endpoints.
 - **List limits:** Question feeds return at most 100 records; question details
   return at most 100 answers. Pagination is not implemented.
-- **Frontend automated tests:** The Vitest scripts are configured without a
-  declared Vitest dependency, and no frontend test files are present.
+- **Frontend automated tests:** only the first tests exist; most pages have
+  none, and there are no browser (end-to-end) tests.
 - **Branding asset:** The interface uses its existing MessageSquare icon and
   Evangadi Forum text branding. An official Evangadi logo/fav-icon asset is not
   included.
@@ -462,5 +500,4 @@ it creates.
 
 Milestone 3 (Knowledge Base / RAG) is implemented in both the backend and the
 frontend. Possible next steps include rate limiting for the AI endpoints,
-background processing for large PDF uploads, a frontend automated test setup,
-and resolving the existing frontend lint findings.
+background processing for large PDF uploads, and wider frontend test coverage.
