@@ -1,24 +1,29 @@
 import mysql from "mysql2/promise";
-import dotenv from "dotenv";
 
-dotenv.config();
+// utf8mb4 on the connection is what lets 4-byte characters (emoji) travel to MySQL.
+const CHARSET = "utf8mb4_unicode_ci";
 
-const db = mysql.createPool({
-  host: process.env.DB_HOST || "localhost",
-  user: process.env.DB_USER || "chatgpt-admin",
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME || "chatgpt-clone",
-  port: process.env.DB_PORT || 8889,
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0,
-});
-console.log({
-  host: process.env.DB_HOST,
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME,
-  port: process.env.DB_PORT,
+const baseOptions = (db) => ({
+  host: db.host,
+  port: db.port,
+  user: db.user,
+  password: db.password,
+  database: db.database,
+  charset: CHARSET,
 });
 
-export default db;
+/** Shared connection pool used by the API. Never log these options: they hold the DB password. */
+export function createPool(db) {
+  return mysql.createPool({
+    ...baseOptions(db),
+    waitForConnections: true,
+    connectionLimit: db.connectionLimit ?? 10,
+    queueLimit: 0,
+    enableKeepAlive: true,
+  });
+}
+
+/** Single connection, used by the migration scripts. */
+export function createConnection(db) {
+  return mysql.createConnection(baseOptions(db));
+}

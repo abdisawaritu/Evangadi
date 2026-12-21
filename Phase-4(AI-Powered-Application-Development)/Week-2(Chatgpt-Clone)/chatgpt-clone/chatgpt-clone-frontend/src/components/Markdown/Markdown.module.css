@@ -1,0 +1,136 @@
+/* Markdown typography (moved here from ChatMessage so it can be reused and tested on its own) */
+.markdown {
+  font-family: inherit;
+  line-height: 1.6;
+  color: var(--text-primary);
+  min-width: 0;
+  overflow-wrap: anywhere; /* long URLs / tokens wrap instead of overflowing the bubble */
+}
+
+.markdown p {
+  margin-bottom: 16px;
+}
+
+.markdown p:last-child {
+  margin-bottom: 0;
+}
+
+.markdown h1,
+.markdown h2,
+.markdown h3,
+.markdown h4,
+.markdown h5,
+.markdown h6 {
+  margin-top: 24px;
+  margin-bottom: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.markdown h1 {
+  font-size: 1.6em;
+}
+.markdown h2 {
+  font-size: 1.35em;
+}
+.markdown h3 {
+  font-size: 1.15em;
+}
+
+.markdown ul,
+.markdown ol {
+  margin-top: 8px;
+  margin-bottom: 16px;
+  padding-left: 2em;
+}
+
+.markdown li {
+  margin-bottom: 8px;
+}
+
+.markdown li > p {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.markdown a {
+  color: #6aa9ff;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.markdown blockquote {
+  margin: 0 0 16px 0;
+  padding: 0 1em;
+  color: var(--text-secondary);
+  border-left: 0.25em solid var(--border-color);
+}
+
+.markdown hr {
+  border: none;
+  border-top: 1px solid var(--border-color);
+  margin: 20px 0;
+}
+
+/* inline code */
+.markdown code {
+  padding: 0.2em 0.4em;
+  font-size: 85%;
+  background-color: rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  overflow-wrap: anywhere;
+}
+
+/* code inside a highlighted block keeps the block's own styling */
+.markdown pre code {
+  padding: 0;
+  background: transparent;
+  overflow-wrap: normal;
+}
+
+.tableScroll {
+  max-width: 100%;
+  overflow-x: auto;
+  margin-bottom: 16px;
+}
+
+.markdown table {
+  border-collapse: collapse;
+  font-size: 0.95em;
+}
+
+/* Inside tables, break only at natural points. (overflow-wrap:anywhere - fine for paragraphs - would let
+   columns shrink to one character each; instead the table keeps readable columns and its box scrolls.) */
+.markdown th,
+.markdown td {
+  overflow-wrap: normal;
+  word-break: normal;
+  min-width: 6ch;
+}
+
+.markdown th,
+.markdown td {
+  border: 1px solid var(--border-color);
+  padding: 8px 12px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.markdown th {
+  background-color: rgba(255, 255, 255, 0.06);
+  font-weight: 600;
+}
+
+/* shown for a moment while the syntax highlighter downloads (and if it cannot) */
+.plainCode {
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  max-width: 100%;
+  overflow-x: auto;
+  background-color: #0d0d0d;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  font-size: 0.85em;
+  line-height: 1.5;
+}

@@ -1,9 +1,18 @@
 import express from "express";
-const router = express.Router();
-import chatRouter from "./chat/chat.routes.js";
+import { createChatRouter } from "./chat/chat.routes.js";
 
-// GET request to the /api/chat endpoint  /api/chat
-router.use("/chat", chatRouter);
-// router.use("/conversation", chatRouter);
+export function createApiRouter({ chatController, chatLimiter, healthCheck }) {
+  const router = express.Router();
 
-export default router;
+  router.get("/health", async (req, res) => {
+    try {
+      await healthCheck();
+      res.json({ success: true, data: { status: "ok", database: "up" } });
+    } catch {
+      res.status(503).json({ success: false, message: "The database is not reachable.", code: "DB_DOWN" });
+    }
+  });
+
+  router.use("/chat", createChatRouter({ controller: chatController, chatLimiter }));
+  return router;
+}

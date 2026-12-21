@@ -29,126 +29,157 @@
   background-color: #10a37f;
 }
 
+/* min-width:0 lets this flex child shrink below its content width (code, URLs) instead of overflowing */
+.column {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
+  flex: 1 1 auto;
+}
+
+.message.user .column {
+  align-items: flex-end;
+  flex: 0 1 auto;
+  max-width: 80%;
+}
+
 .content {
+  min-width: 0;
+  max-width: 100%;
+  font-size: 15px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.message.user .content {
   background-color: var(--bg-input);
   padding: 12px 16px;
   border-radius: 16px;
-  font-size: 15px;
-  line-height: 1.6;
-  max-width: 80%;
+}
+
+.contentFailed {
+  outline: 1px solid rgba(248, 113, 113, 0.6);
+}
+
+.userText {
   white-space: pre-wrap;
 }
 
-.message.assistant .content {
-  background-color: transparent;
-  padding: 0;
-  max-width: 100%;
-  white-space: normal;
+.file {
+  margin-top: 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background-color: rgba(0, 0, 0, 0.25);
+  font-size: 13px;
 }
 
-/* Markdown Styles */
-.markdownBody {
-  font-family: inherit;
-  line-height: 1.6;
+.userText + .file {
+  margin-top: 10px;
+}
+
+.file summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+
+.fileName {
+  font-weight: 500;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fileMeta {
+  color: var(--text-secondary);
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.filePre {
+  max-height: 260px;
+  overflow: auto;
+  padding: 10px;
+  border-top: 1px solid var(--border-color);
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 12px;
+  white-space: pre;
+}
+
+.error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background-color: rgba(248, 113, 113, 0.12);
+  color: #fecaca;
+  font-size: 14px;
+  max-width: 100%;
+}
+
+.errorText {
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.errorActions {
+  display: flex;
+  gap: 8px;
+}
+
+.retry,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: transparent;
   color: var(--text-primary);
 }
 
-.markdownBody p {
-  margin-bottom: 16px;
+.retry {
+  background-color: var(--text-primary);
+  color: var(--bg-main);
+  border-color: transparent;
 }
 
-.markdownBody p:last-child {
-  margin-bottom: 0;
+.retry:hover,
+.secondary:hover {
+  opacity: 0.85;
 }
 
-.markdownBody h1,
-.markdownBody h2,
-.markdownBody h3,
-.markdownBody h4,
-.markdownBody h5,
-.markdownBody h6 {
-  margin-top: 24px;
-  margin-bottom: 16px;
-  font-weight: 600;
-  line-height: 1.25;
+.actions {
+  display: flex;
+  margin-top: 4px;
+  margin-left: -6px;
+  opacity: 0.7;
 }
 
-.markdownBody h1 {
-  font-size: 2em;
-}
-.markdownBody h2 {
-  font-size: 1.5em;
-}
-.markdownBody h3 {
-  font-size: 1.25em;
+.message:hover .actions,
+.actions:focus-within {
+  opacity: 1;
 }
 
-.markdownBody ul,
-.markdownBody ol {
-  margin-top: 8px;
-  margin-bottom: 16px;
-  padding-left: 2em;
-}
+@media (max-width: 768px) {
+  .message {
+    padding: 0 14px;
+    gap: 10px;
+  }
 
-.markdownBody li {
-  margin-bottom: 8px;
-}
-
-.markdownBody li > p {
-  margin-top: 0;
-  margin-bottom: 0;
-}
-
-.markdownBody a {
-  color: #3b82f6;
-  text-decoration: none;
-}
-
-.markdownBody a:hover {
-  text-decoration: underline;
-}
-
-.markdownBody blockquote {
-  margin: 0 0 16px 0;
-  padding: 0 1em;
-  color: var(--text-secondary);
-  border-left: 0.25em solid var(--border-color);
-}
-
-.markdownBody code {
-  padding: 0.2em 0.4em;
-  margin: 0;
-  font-size: 85%;
-  background-color: rgba(255, 255, 255, 0.1);
-  border-radius: 6px;
-  font-family:
-    ui-monospace,
-    SFMono-Regular,
-    SF Mono,
-    Menlo,
-    Consolas,
-    Liberation Mono,
-    monospace;
-}
-
-.markdownBody pre {
-  padding: 16px;
-  overflow: auto;
-  font-size: 85%;
-  line-height: 1.45;
-  background-color: #0d0d0d;
-  border-radius: 6px;
-  margin-bottom: 16px;
-}
-
-.markdownBody pre code {
-  display: inline;
-  max-width: none;
-  padding: 0;
-  margin: 0;
-  overflow: visible;
-  line-height: inherit;
-  word-wrap: normal;
-  background-color: transparent;
-  border: 0;
+  .message.user .column {
+    max-width: 88%;
+  }
 }
