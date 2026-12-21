@@ -1,2 +1,9 @@
 node_modules/
 .env
+.env.*
+!.env.example
+
+# JSON backups written by `npm run migrate` (contain chat data - never commit)
+backups/
+
+*.log

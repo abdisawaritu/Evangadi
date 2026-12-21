@@ -1,35 +1,56 @@
+// HTTP layer only: validate input, call the service, shape the response envelope.
+//   success -> { success: true,  data, message? }
+//   failure -> { success: false, message, code }   (built by middleware/error-handler.js)
 import {
-  createConversationService,
-  getRecentConversationRows,
-} from "../services/chat.services.js";
+  parseId,
+  validateCreateConversation,
+  validateListQuery,
+  validateSendMessage,
+  validateUpdateConversation,
+} from "../validations/chat.validation.js";
 
+const ok = (res, data, { status = 200, message } = {}) => {
+  const body = { success: true, data };
+  if (message) body.message = message;
+  return res.status(status).json(body);
+};
 
-export async function createConversationController(req, res) {
-  const { question } = req.body;
+export function createChatController({ chatService, config }) {
+  const limits = { maxMessageChars: config.limits.maxMessageChars, allowedModels: config.ai.allowedModels };
 
-  try {
-    const result = await createConversationService(question);
+  return {
+    getConfig: (req, res) => ok(res, chatService.getClientConfig()),
 
-    res.status(201).json({
-      success: "true",
-      message: "conversation sucessfully saved ",
-      data: result,
-    });
-  } catch (error) {
-    throw error; // This will be caught by the errorHandler middleware
-  }
-}
+    async listConversations(req, res) {
+      ok(res, await chatService.listConversations(validateListQuery(req.query)));
+    },
 
-export async function getConversationsController(req, res) {
-  try {
-    const result = await getRecentConversationRows(100);
+    async createConversation(req, res) {
+      const input = validateCreateConversation(req.body, limits);
+      ok(res, { conversation: await chatService.createConversation(input) }, { status: 201 });
+    },
 
-    res.status(200).json({
-      success: true,
-      message: "Conversations fetched successfully.",
-      data: result,
-    });
-  } catch (error) {
-    throw error;
-  }
+    async getConversation(req, res) {
+      ok(res, await chatService.getConversation(parseId(req.params.id)));
+    },
+
+    async updateConversation(req, res) {
+      const id = parseId(req.params.id);
+      const changes = validateUpdateConversation(req.body, limits);
+      ok(res, { conversation: await chatService.updateConversation(id, changes) });
+    },
+
+    async deleteConversation(req, res) {
+      const id = parseId(req.params.id);
+      await chatService.deleteConversation(id);
+      ok(res, { id }, { message: "Chat deleted." });
+    },
+
+    async sendMessage(req, res) {
+      const input = validateSendMessage(req.body, limits);
+      const result = await chatService.sendMessage(input);
+      const { replayed, ...data } = result;
+      ok(res, { ...data, replayed: replayed === true }, { status: replayed ? 200 : 201 });
+    },
+  };
 }
