@@ -10,6 +10,7 @@ process.env.RAG_UPLOAD_DIR = uploadDir;
 
 const { default: bcrypt } = await import("bcryptjs");
 const { default: jwt } = await import("jsonwebtoken");
+const { createTestToken } = await import("../db/unit-test-session.js");
 const { body } = await import("express-validator");
 const { db } = await import("../db/config.js");
 const { assertDatabaseReady } = await import("../db/assert-database-ready.js");
@@ -40,7 +41,7 @@ after(() => {
   fs.rmSync(uploadDir, { recursive: true, force: true });
 });
 
-const token = jwt.sign({ id: 7 }, process.env.JWT_SECRET);
+const token = createTestToken(7);
 
 const call = async (method, url, { json, raw, headers = {}, auth = true } = {}) => {
   const response = await fetch(`${origin}${url}`, {
@@ -174,7 +175,7 @@ test("common passwords are refused for new accounts, in any case", async () => {
 test("existing accounts still sign in with a blocked or very long password", async () => {
   for (const password of ["password123", "x".repeat(200)]) {
     const password_hash = await bcrypt.hash(password, 4);
-    watchDatabase(() => [[{ user_id: 7, first_name: "Old", last_name: "User", email: "old@example.com", password_hash }]]);
+    watchDatabase(() => [[{ user_id: 7, first_name: "Old", last_name: "User", email: "old@example.com", password_hash, role: "member", status: "active" }]]);
     const response = await call("POST", "/api/auth/login", { json: { email: "old@example.com", password } });
     assert.equal(response.status, 200, JSON.stringify(response.body));
   }
@@ -294,5 +295,12 @@ test("the server refuses a database without the new column", async () => {
     assertDatabaseReady({ query: async () => [[]] }),
     /migrations 008 and 009/,
   );
-  await assert.doesNotReject(assertDatabaseReady({ query: async () => [[{ 1: 1 }]] }));
+  // The check asks for the columns of users, then for the table names.
+  const columns = ["email_legacy_normalized", "role", "status"].map((columnName) => ({
+    tableName: "users",
+    columnName,
+  }));
+  const tables = ["sessions", "audit_log"].map((tableName) => ({ tableName }));
+  const ready = async (sql) => [sql.includes("COLUMNS") ? columns : tables];
+  await assert.doesNotReject(assertDatabaseReady({ query: ready }));
 });

@@ -4,6 +4,7 @@ import questionRoutes from "./question/routes/question.routes.js";
 
 import answerRoutes from "./answer/routes/answer.routes.js";
 import ragRoutes from "./rag/routes/rag.routes.js";
+import adminRoutes from "./admin/routes/admin.routes.js";
 
 import docRoutes from "./docs/routes/doc.routes.js"
 
@@ -25,3 +26,6 @@ mainRouter.use("/questions", questionRoutes);
 mainRouter.use("/answers", answerRoutes);
 
 mainRouter.use("/rag", ragRoutes);
+
+// /api/admin (administrators only)
+mainRouter.use("/admin", adminRoutes);

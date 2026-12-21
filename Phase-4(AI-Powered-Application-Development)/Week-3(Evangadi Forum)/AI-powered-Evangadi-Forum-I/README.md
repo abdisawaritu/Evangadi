@@ -27,8 +27,12 @@ that are difficult to associate with the original discussion.
 
 ## Key Features
 
-- **Authentication:** Register and sign in with email and password. Passwords
-  are hashed on the backend, and protected API requests use a JWT.
+- **Authentication and sessions:** Register and sign in with email and password.
+  Passwords are hashed on the backend. Each sign-in starts a session stored on
+  the server; protected API requests use a JWT that names it, so a session can
+  be ended (logout, logout from all devices) and stops working at once.
+- **Roles:** Member, Instructor, Moderator and Admin, checked on the server for
+  every request. The sidebar shows your role.
 - **Dashboard:** View the newest questions, reply counts, and loading, empty, or
   error states.
 - **Question search:** Filter questions by keyword or use semantic search based
@@ -78,6 +82,7 @@ AI-powered-Evangadi-Forum-I/
 │   ├── db/
 │   │   ├── config.js
 │   │   ├── migrate.js         # Migration runner
+│   │   ├── promote-admin.js   # Makes an existing account an administrator
 │   │   ├── migrations/        # Numbered .sql files, one statement each
 │   │   └── schema.sql         # Destructive: new, empty databases only
 │   ├── db-tests/              # Tests against a real *_test database
@@ -93,12 +98,14 @@ AI-powered-Evangadi-Forum-I/
 │   │   └── fixtures/          # Synthetic test PDFs for the RAG collection
 │   ├── src/
 │   │   ├── api/
-│   │   │   ├── auth/          # Registration and login
+│   │   │   ├── auth/          # Registration, login, sessions
+│   │   │   ├── admin/         # Role changes (administrators only)
 │   │   │   ├── question/      # Questions, search, similarity, AI assistance
 │   │   │   ├── answer/        # Answer creation
 │   │   │   ├── rag/           # PDF upload/processing, search, grounded query
 │   │   │   └── routes.js
-│   │   ├── middleware/        # JWT, validation, and error handling
+│   │   ├── config/            # CORS, roles and permissions
+│   │   ├── middleware/        # Authentication, permissions, validation, errors
 │   │   └── utils/errors/
 │   ├── test/                  # Node test-runner tests
 │   └── index.js               # Express startup and API mount
@@ -150,6 +157,11 @@ AI-powered-Evangadi-Forum-I/
 | `/questions/ask` | Protected | Question creation and Draft Coach |
 | `/question/:questionHash` | Protected | Question, answers, similar questions, Answer Fit |
 | `/rag-documents` | Protected | Knowledge Base: PDF library, upload, delete, inline reader, semantic search, and Ask with AI with citations |
+
+A route can require a permission (`<ProtectedRoute permission="...">`); a signed-in
+user whose role lacks it sees a "403" page instead. No route needs one yet. This
+only decides what to show: the server checks every request itself. The sidebar
+also offers "Log out of all devices".
 
 ## Implemented Milestones
 
@@ -204,13 +216,22 @@ Authorization: Bearer <JWT>
 ```
 
 Registration and login are public. The JWT is returned by login and stored by
-the frontend in local storage. Registration does not automatically sign the
-user in.
+the frontend in local storage. It names a session stored on the server, and
+every request checks that the session is still valid and reads the user's
+current role and status from the database. Registration does not automatically
+sign the user in. Tokens issued before sessions existed (Stage 2) no longer work:
+everyone signs in once.
 
 | Method and path | Access | Purpose and request |
 |---|---|---|
-| `POST /api/auth/register` | Public | Register with JSON `{ "firstName", "lastName", "email", "password" }`. Names 3–50 characters; email at most 254 and stored trimmed and lowercased; password at least 8 characters, at most 72 bytes, and not a common password. Returns `201` and a user object (no token). |
-| `POST /api/auth/login` | Public | Login with `{ "email", "password" }`. Returns `200` with `user` and `token`. Accounts created before Stage 1 also match the old normalised form (for example Gmail dots ignored). |
+| `POST /api/auth/register` | Public | Register with JSON `{ "firstName", "lastName", "email", "password" }`. Names 3–50 characters; email at most 254 and stored trimmed and lowercased; password at least 8 characters, at most 72 bytes, and not a common password. Returns `201` and a user object (no token); the role is always `member`, whatever the request says. |
+| `POST /api/auth/login` | Public | Login with `{ "email", "password" }`. Returns `200` with `user` (including `role`) and `token`, and starts a new session. A suspended account gets `403`. Accounts created before Stage 1 also match the old normalised form (for example Gmail dots ignored). |
+| `GET /api/auth/me` | JWT | The signed-in user as the server sees them now: `id`, names, `email`, `role`, `status`. |
+| `POST /api/auth/logout` | JWT | End the session this token belongs to. |
+| `POST /api/auth/logout-all` | JWT | End every session of the signed-in user; returns `sessionsEnded`. |
+| `GET /api/auth/sessions` | JWT | List your valid sessions: `id`, `createdAt`, `expiresAt`, `userAgent`, and `current` for the one making the request. |
+| `DELETE /api/auth/sessions/:sessionId` | JWT | End one of your own sessions. Someone else's, an unknown or an already ended session is `404`; a malformed id is `400`. |
+| `PATCH /api/admin/users/:userId/role` | Admin | Change a user's role with `{ "role": "member" \| "instructor" \| "moderator" \| "admin" }`. Never your own role (`403`); the last active administrator cannot be demoted (`409`); unknown user `404`; invalid role `400`. Every change is written to `audit_log`. Returns `data` with `id`, `role`, `previousRole` and `changed`. |
 | `POST /api/questions` | JWT | Create a question with `{ "title", "content" }`. Title is 5–255 characters; content is at least 10. Returns `201` with the question in `data`. |
 | `GET /api/questions` | JWT | List newest questions. Optional query parameters: `search` for keyword matching and `mine=true` for the authenticated user's questions. Returns `data` and `meta`; maximum 100 questions. |
 | `GET /api/questions/search` | JWT | Semantic search. Required `query` is at least 5 characters; optional `k` is 1–20 and `threshold` is 0–1. Returns matches in `data` and search details in `meta`. |
@@ -245,9 +266,37 @@ after 20 seconds with `503`. Only the first 10,000 characters of a question are
 sent to the embedding model (the model itself reads only about the first 2,000
 tokens); the saved question is complete.
 
+**Roles and sessions (Stage 2).** Each account has one role. Routes ask for a
+permission, not a role name; the rules are in `backend/src/config/roles.js` and
+repeated for the screens in `frontend/src/lib/roles.js` (a test fails if they
+differ). Admin holds every permission; an Instructor does not hold Moderator or
+Admin permissions.
+
+| Permission | Member | Instructor | Moderator | Admin |
+|---|---|---|---|---|
+| Ask, answer others, search; own documents; help assistant and own tickets | Yes | Yes | Yes | Yes |
+| Manage categories and tags | No | Yes | No | Yes |
+| Lock and unlock discussions | No | Yes | Yes | Yes |
+| Review reports; remove and restore content; moderation log | No | No | Yes | Yes |
+| Manage users and roles | No | No | No | Yes |
+| Full audit log and dashboard; help documents and all tickets | No | No | No | Yes |
+
+Only "manage users and roles" is enforced by an endpoint today; the other rows
+are declared and used by the stages that build those features. Nobody can answer
+their own question, whatever their role.
+
+A session lasts as long as the token (`JWT_EXPIRES_IN`, default one day). A user
+holds at most 20 at once: signing in again ends the oldest. Logging out ends one
+session, logging out of all devices ends all of them, and an expired or ended
+session gets `401`. A suspended account gets `403` on every request and cannot
+sign in (nothing suspends accounts until Stage 7). A role change applies on the
+very next request.
+
 Typical status codes include `201` for creation, `400` for validation or
 business-rule errors (including malformed JSON bodies and RAG documents that
-are not ready), `401` for invalid/missing authentication, `404` for a missing
+are not ready), `401` for invalid, missing, ended or expired authentication,
+`403` for a role without the permission or a suspended account, `409` for
+demoting the last administrator, `404` for a missing
 question or a missing/foreign RAG document, `500` for unhandled server errors,
 and `503` when a required AI service is unavailable. API errors use a JSON
 object with a `msg` field. RAG responses use `snake_case` fields and never
@@ -261,6 +310,10 @@ The migrations in `backend/db/migrations` define the tables below.
 would also enforce its `CHECK` constraints and treat its timestamps differently.
 
 - `users`, `questions`, `answers`, and `question_vectors` for the forum.
+  `users` also holds each account's `role` (default `member`) and `status`
+  (default `active`).
+- `sessions`: one row per sign-in; the token names it. `audit_log`: an
+  append-only record of administrative actions (role changes today).
 - `documents`, `document_chunks`, and `document_chunk_vectors` for the
   Knowledge Base (RAG): each uploaded PDF, its text chunks with page ranges,
   and one embedding per chunk. Deleting a document removes its chunks and
@@ -328,10 +381,33 @@ npm run db:migrate -- --confirm-database=evangadi_forum
   adding the column and recording it, `008` fails on the next run with a
   duplicate-column error; resolve that by hand before continuing.
 
+- `010` to `013` add `users.role`, `users.status`, `sessions` and `audit_log`.
+  Every account that exists when they run becomes an active member. **The
+  backend will not start until they are applied.** There are no "down"
+  migrations: the way back is the backup taken before migrating.
+
 > **Warning:** `backend/db/schema.sql` **drops and recreates** every table. Use
 > it only for a new, empty database. Running it on existing data deletes it.
 
 No seed-data script is included.
+
+### Create the first administrator
+
+There is no public way to become an administrator. After the migrations, register
+the account in the application, then promote it from `backend/`, on the
+computer that holds the database credentials:
+
+```bash
+npm run admin:promote -- --email you@example.com
+```
+
+- The account must already exist and be active. The command is refused on a
+  database that has not been migrated.
+- A database whose name does not end in `_test` also needs
+  `--confirm-database=<database name>`.
+- The change is written to `audit_log` with no acting user and the source
+  `script`. After that, administrators change other roles through
+  `PATCH /api/admin/users/:userId/role`.
 
 ### Configure environment variables
 
@@ -429,7 +505,10 @@ cd backend
 npm test
 ```
 
-The tests cover question creation and transaction failures, answer creation and
+The tests cover the role and permission matrix, authentication (genuine,
+forged, expired and session-less tokens; ended, expired and suspended accounts),
+sessions, the role-change route and the first-administrator command, question
+creation and transaction failures, answer creation and
 self-answer rejection, API validation/authentication, AI service response
 handling, all seven RAG endpoints (upload pipeline, metadata and list, file
 streaming and deletion, semantic search, grounded query), and the migration
@@ -448,7 +527,11 @@ They use `TEST_DB_NAME`, or `<DB_NAME>_test` if it is not set, and refuse any
 name that does not end in `_test`. Create that database and grant your database
 user access to it first. The tests apply pending migrations, cover registration,
 asking, answering and document ownership with supplied embeddings (no Gemini
-calls), and delete the records they create.
+calls), and, with the real SQL and no stand-ins: default roles, sessions
+(sign-in, logout, logout from all devices, individual revocation, expiry, the
+limit per user, suspension), role changes with their audit rows, and the
+last-administrator rule, including two administrators demoting each other at the
+same moment. They delete the records they create.
 
 ### Frontend
 
@@ -505,6 +588,14 @@ it creates.
   are not shared between several servers. Behind a reverse proxy, configure
   Express `trust proxy` first, or every client shares one address.
 - **Passwords:** the blocklist is a short starter list, not a breach database.
+- **Sessions and roles:** the token is kept in the browser's local storage, so a
+  script running in the page could read it (a shorter lifetime, server-side
+  ending and not rendering raw HTML reduce that). There is no screen yet for
+  listing sessions or changing roles: use the API or `npm run admin:promote`;
+  the administration screens come in Stage 7. Nothing sets an account to
+  `suspended` yet, though it is enforced. Permission rows for features that do
+  not exist yet (categories, locking, moderation) are declared but not enforced
+  until those stages. The Postman collections do not include the new routes.
 - **Email addresses:** new accounts are stored as typed (lowercased), so two
   spellings that one provider delivers to the same inbox can be two accounts.
 - **Question creation depends on embeddings:** A question is not saved when

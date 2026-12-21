@@ -1,8 +1,9 @@
-import { body } from "express-validator";
+import { body, param } from "express-validator";
 import { validationErrorHandler } from "../../../middleware/validation-handler.js";
 import { atMostCharacters, LIMITS } from "../../../utils/limits.js";
 import { canonicalEmail } from "../email.js";
 import { isBlockedPassword } from "../password-blocklist.js";
+import { SESSION_ID_PATTERN } from "../service/session.service.js";
 
 const nameField = (field, label) =>
   body(field)
@@ -67,6 +68,14 @@ export const loginValidation = [
   passwordField()
     .custom(atMostCharacters(LIMITS.loginPasswordCharacters))
     .withMessage("Password is too long"),
+
+  validationErrorHandler,
+];
+
+export const sessionIdValidation = [
+  param("sessionId")
+    .matches(SESSION_ID_PATTERN)
+    .withMessage("sessionId is not valid"),
 
   validationErrorHandler,
 ];

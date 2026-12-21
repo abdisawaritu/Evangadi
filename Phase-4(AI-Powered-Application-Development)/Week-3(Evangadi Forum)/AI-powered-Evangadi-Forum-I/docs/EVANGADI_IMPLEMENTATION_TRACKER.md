@@ -17,23 +17,24 @@ These rules apply to every session, including after context compaction and in a 
 
 ## 2. Current status
 
-| Item | State (verified 2026-12-01, about 13:10 UTC-8) |
+| Item | State (verified 2026-12-21) |
 | --- | --- |
-| Branch | `feature/evangadi-additional-features` (local only, no upstream) |
-| Current commit | The Stage 1 commit (`feat: Stage 1 security hardening (rate limits, input limits, headers, CORS, timeouts)`) on top of `bf560330d900e04a3126de8e5865ef0ee6f6c2e9`; its hash is recorded in the next update |
-| `main` | `c8b977aad69bb56b4742a01e706885cd90e7d3e2` |
-| Working tree | Clean once the Stage 1 commit is made |
-| Current stage | **Stage 1: committed locally after the user's approval.** Browser checks, Postman and CI **not verified** (section 8, Stage 1 record). **Stage 2: decisions approved; implementation starts after this commit** |
-| Databases | `_test` and `_copy_test` are migrated 001–009. The original has **no** migrations applied and must not be migrated or modified without explicit approval. It gained one document (id 21) from a backend outside this project (section 5) |
-| Running this branch | The server **refuses to start against the original database** until it has the migrations this branch needs |
-| Next action | Stage 2 work, then wait for the user's review. Stage 3 is not approved |
-| Pushed or merged | Nothing |
+| Branch | `feature/evangadi-additional-features`, pushed to `origin/feature/evangadi-additional-features` on 2026-12-21 (not merged) |
+| Current commit | The Stage 2 commit (`feat: Stage 2 roles and secure sessions (RBAC, database-backed sessions, role management, audit log)`; its hash is recorded at the next update), on top of the Stage 1 commit `f0b7f1493c5537b7daa6214023764d21ae00b55c` |
+| Commit history | Stage 0 `62295e5`, tracker `bbd149a`, Stage 1 `f0b7f14`. These three were rebuilt on 2026-12-21 to remove a "Co-Authored-By" line before the push (same files, authors and dates; new hashes). The old hashes are in the history log |
+| `main` | `124c84b` (the ChatGPT Clone merge). This branch was created from `c8b977a` and has not been merged with or rebased onto the newer `main` |
+| Working tree | Clean for this project once the Stage 2 commit is made. Uncommitted ChatGPT Clone files elsewhere in the repository are not part of this project and are never staged by it |
+| Current stage | **Stage 2: approved and committed on 2026-12-21, and pushed.** Browser checks and Postman **not verified**; the CI result for the push is recorded at the next update (section 8, Stage 2 record) |
+| Databases | `_test` and `_copy_test` are migrated 001 to 013. The original has **no** migrations applied and was not modified by Stage 2. It gained one document (id 21) from a backend outside this project (section 5) |
+| Running this branch | The server **refuses to start against the original database** until it has migrations 001 to 013, which needs your separate approval |
+| Next action | Wait for the user's instruction. Stage 3 is not approved |
+| Pushed or merged | Pushed to `origin` on 2026-12-21; nothing merged |
 
 | Stage | Name | Status |
 | --- | --- | --- |
-| 0 | Safety net | Approved and **committed locally** (`f3e0571`), not pushed. CI not verified; browser write steps unconfirmed |
-| 1 | Security hardening | Approved and **committed locally** (hash in the next update), not pushed. Browser, Postman and CI not verified |
-| 2 | Roles and secure sessions | Decisions approved 2026-12-01; implementation begins after the Stage 1 commit |
+| 0 | Safety net | Approved and committed (`62295e5`), pushed 2026-12-21. Browser write steps unconfirmed; CI result at the next update |
+| 1 | Security hardening | Approved and committed (`f0b7f14`), pushed 2026-12-21. Browser (user-reported, unconfirmed) and Postman not verified; CI result at the next update |
+| 2 | Roles and secure sessions | Implemented, verified locally, approved and committed 2026-12-21 (hash at the next update), pushed. Browser and Postman not verified; CI result at the next update |
 | 3 | Brevo email and accounts | Not started |
 | 4 | Core Q&A and mobile navigation | Not started |
 | 5 | Accepted answers, voting and comments | Not started |
@@ -152,14 +153,18 @@ Exact lines from Prompt 0.1 (section 8) that continue to apply. Condition 3 is q
 
 - [x] Stage 0 local commits (approved 2026-12-01)
 - [ ] Confirm where the browser write steps ran: reported complete, but not visible in this project's database (section 6)
-- [ ] Push to GitHub (separate approval; needed to run CI)
+- [x] Push to GitHub: approved 2026-12-21 for this branch only (no merge, no push to `main`)
+- [x] No Claude co-author on any commit: approved 2026-12-21; the three earlier local commits were rebuilt before the push
 - [ ] Keep or drop the rehearsal database `ai-powered-evangadi-forum_copy_test`
 - [ ] Migrating the original database (applies 001–009; now needed to use this branch with it)
 - [x] Start of Stage 1, including D3 (2026-12-01)
 - [ ] Review of Stage 1, including the visible behaviour changes listed in its record
 - [x] Stage 1 local commit (approved 2026-12-01)
 - [x] Stage 2 decisions D1 and D2 and defaults (approved 2026-12-01)
-- [ ] Review and commit of Stage 2
+- [ ] Review of Stage 2, including the implementation choices listed in its record
+- [x] Stage 2 commit (approved 2026-12-21)
+- [ ] Stage 2 manual browser checks (list in the Stage 2 record)
+- [ ] Tell me which other backend writes to the original database (section 5)
 - [ ] Stage 1 manual browser checks (list in the Stage 1 record)
 
 ## 5. Verified facts that adjust the approved roadmap
@@ -192,18 +197,25 @@ Found on 2026-12-01 while the user ran the Stage 1 browser checks (read-only inv
 - The copy database gained one user and no questions, answers or documents; the temporary upload folder was never created. The Stage 1 browser checks are therefore **unconfirmed**, and any that ran may have used the other backend.
 - The original database's structure is unchanged, and no other table changed. Before using any server for a browser check, confirm which backend owns port 3777: this project's server sends security headers such as `x-content-type-options: nosniff`; the older one does not.
 
+Found during Stage 2:
+
+- No table of the original database changed between the start and the end of Stage 2 (checked at 13:32), and the real uploads folder is unchanged. The upload folder of the backend that wrote document 21 is identified (`Desktop/ai-powered-evangadi-forum/backend`, outside this project; not opened). How that backend was started is unconfirmed, and the evidence contradicts the user's statement that the backend was started from this project's folder. Any backend started from that folder uses the original database; this branch's server cannot, because its start-up check refuses a database without migrations 010 to 013.
+- The Node test runner runs any file named `test-*.js`; name test helpers differently (`db/unit-test-session.js`).
+- MySQL 5.7 notes: serialise role changes with `GET_LOCK`; a `LIMIT` inside an `IN` subquery needs a derived table; use `DATETIME` (not `TIMESTAMP`) for `expires_at` and `revoked_at`, with times produced by SQL (`NOW()`, `FROM_UNIXTIME`), so the time zone cannot disagree.
+- Sessions are ordered by whole seconds (`TIMESTAMP` without fractions); do not rely on the order of sign-ins within one second.
+
 ## 6. Stage 0 record
 
-**Status: committed locally on 2026-12-01 after the user's approval. Not pushed. CI and Postman not verified. Browser checks reported complete by the user; the steps that write data are not confirmed (see "Browser checks" below).**
+**Status: committed on 2026-12-01 after the user's approval (rebuilt without a co-author line and pushed on 2026-12-21; the commit hashes below are the new ones). Postman not verified; the CI result is recorded at the next update. Browser checks reported complete by the user; the steps that write data are not confirmed (see "Browser checks" below).**
 
 ### Commits
 
 | Commit | Message | Files |
 | --- | --- | --- |
-| `f3e05713b99b1c24d472d6d3f49e5878a86bf7c4` | `chore: Stage 0 safety net (migrations, test database, frontend tests, lint, CI)` | 39 |
+| `62295e512fc8e61066e96a83b0606bae4ffe274e` | `chore: Stage 0 safety net (migrations, test database, frontend tests, lint, CI)` | 39 |
 | The commit containing this file (hash to be recorded at the next update) | `docs: add implementation tracker` | 2 |
 
-Hash recorded at the Stage 1 update: the documentation commit is `bf560330d900e04a3126de8e5865ef0ee6f6c2e9`.
+Hash recorded at the Stage 1 update: the documentation commit is `bbd149affad2b29b5bfa4d5b2951a134cdcc0eb4`.
 
 Before the first commit: all local checks were re-run (148/148, 4/4, 21/21, lint 0, build passed), and the 41 candidate files held no secrets, `.env` files, uploads or database data.
 
@@ -837,7 +849,7 @@ Please:
 
 ### Stage 1: Security hardening (Low)
 
-**Status: implemented and locally verified on 2026-12-01; approved for a local commit and committed locally (hash in the next update). Browser checks, Postman and CI not verified.** The user issued Prompts 1.1 to 1.3 below. The draft after the record was never issued and is kept for history.
+**Status: implemented and locally verified on 2026-12-01; approved for a local commit, committed (`f0b7f14`) and pushed on 2026-12-21. Browser checks and Postman not verified; the CI result is recorded at the next update.** The user issued Prompts 1.1 to 1.3 below. The draft after the record was never issued and is kept for history.
 
 #### Stage 1: prompts used (exact)
 
@@ -962,7 +974,7 @@ After testing, help me investigate any failures and provide the final verificati
 
 #### Stage 1 record (2026-12-01)
 
-**Commits:** approved by the user on 2026-12-01 (Prompt 2.2) and made locally with the message `feat: Stage 1 security hardening (rate limits, input limits, headers, CORS, timeouts)`; its hash is recorded in the next update. Not pushed. Before committing, all checks were re-run at 13:04: backend 206/206, database 7/7, front end 42/42, lint exit 0, build passed, `git diff --check` clean, no `.env` or upload file in the change, and the secret scan found no secret.
+**Commits:** approved by the user on 2026-12-01 (Prompt 2.2) and made locally with the message `feat: Stage 1 security hardening (rate limits, input limits, headers, CORS, timeouts)`; its hash is `f0b7f1493c5537b7daa6214023764d21ae00b55c`. Not pushed. Before committing, all checks were re-run at 13:04: backend 206/206, database 7/7, front end 42/42, lint exit 0, build passed, `git diff --check` clean, no `.env` or upload file in the change, and the secret scan found no secret.
 
 ##### What was implemented
 
@@ -1217,7 +1229,7 @@ Objective: close the cheap, serious gaps and fix small visible faults.
 
 ### Stage 2: Roles and secure sessions (High)
 
-**Status: decisions approved 2026-12-01; implementation begins after the Stage 1 commit.** The user issued Prompts 2.1 and 2.2 below. The draft after them was never issued and is kept for history.
+**Status: implemented and locally verified on 2026-12-01; approved for commit and push on 2026-12-21 and committed and pushed (hash and CI result at the next update). Browser checks and Postman not verified.** The user issued Prompts 2.1 to 2.3 below. The draft after them was never issued and is kept for history.
 
 #### Stage 2: prompts used (exact)
 
@@ -1637,6 +1649,208 @@ Keep the original database untouched. Implement only Stage 2, update the impleme
 Do not push, merge, or begin Stage 3. Wait for my review and explicit approval before any further commit.
 ~~~~
 
+**Prompt 2.3: commit and push, with no Claude co-author** (2026-12-21)
+
+The user's words, as typed.
+
+~~~~text
+commit  , push ,  the changes  made to github  with  no claude  as coaother with my name
+~~~~
+
+#### Stage 2 record (2026-12-01)
+
+**Commits:** approved by the user on 2026-12-21 (Prompt 2.3) and made with the message `feat: Stage 2 roles and secure sessions (RBAC, database-backed sessions, role management, audit log)`, with the user as author and no co-author line; its hash is recorded at the next update. The base is the Stage 1 commit `f0b7f1493c5537b7daa6214023764d21ae00b55c`. Before the commit, all checks were re-run on 2026-12-21: backend 255/255, database 22/22, front end 89/89, lint exit 0, build passed, `git diff --check` clean. Only this project's files were staged; the uncommitted ChatGPT Clone files elsewhere in the repository were left alone.
+
+**Status by area** (fully implemented = code and automated tests; "not verified" = not done or not observed)
+
+| Area | State |
+| --- | --- |
+| Roles and permission map (backend and front end, kept equal by a test) | Fully implemented |
+| `authenticateUser` checks the session and reads role and status from the database | Fully implemented |
+| `requirePermission` guard | Fully implemented; **only one endpoint uses it** (role change). The other permissions are declared for the stages that build those features |
+| Sessions: create, validate, expiry, logout, logout-all, list, end one | Fully implemented |
+| `PATCH /api/admin/users/:userId/role` with audit log and last-administrator rule | Fully implemented |
+| First-administrator command `npm run admin:promote` | Fully implemented |
+| Suspension | **Partially**: the `status` column is enforced on every request and at sign-in, but nothing sets it until Stage 7 |
+| Front end: real role in the sidebar, logout on the server, "Log out of all devices", 403 page, `permission` prop on `ProtectedRoute` | Implemented and tested in jsdom; **not checked in a browser**. No route uses `permission` yet; there is no screen to list sessions or change roles |
+| Postman collections | **Not updated, not run** (new routes missing) |
+| CI | **Not run** (nothing pushed) |
+| Original database | **Not migrated** (needs 001 to 013) |
+
+##### Permission matrix as implemented (approved 2026-12-01)
+
+| Permission | Member | Instructor | Moderator | Admin | Enforced now |
+| --- | --- | --- | --- | --- | --- |
+| `forum.participate`, `documents.own`, `support.use` | Yes | Yes | Yes | Yes | Existing routes need only a signed-in user; self-answering is blocked by an ownership rule |
+| `categories.manage` | No | Yes | No | Yes | Stage 6 |
+| `discussions.lock` | No | Yes | Yes | Yes | Stage 7 |
+| `moderation.review`, `moderation.log.view` | No | No | Yes | Yes | Stage 7 |
+| `users.manage` | No | No | No | Yes | **Now**: role changes |
+| `audit.view` | No | No | No | Yes | Stage 7 |
+| `support.manage` | No | No | No | Yes | Stage 9 |
+
+Answer endorsement, educational resources and announcements were **not** added.
+
+##### Session design
+
+- Option A (approved): the Bearer token stays. It carries only the user id and a session id (`id`, `sid`, `iat`, `exp`), signed with HS256; any other algorithm is refused.
+- Every sign-in creates a row in `sessions` with a new random 128-bit id made on the server. Nothing in the request can choose it. The token lifetime is `JWT_EXPIRES_IN` (default one day); the row expires at the same moment.
+- Every protected request verifies the token, then looks the session up with one query joined to `users`. A missing, ended or expired session, or one that belongs to another user, is the same `401 Authentication invalid`. A suspended account is `403`. A database failure is a `500` and never lets a request through.
+- Role, name and status always come from the database, so a change applies on the very next request.
+- Tokens issued before Stage 2 have no session id and are refused: everyone signs in once.
+- A user holds at most 20 sessions; signing in beyond that ends the oldest (the new one is always kept).
+
+##### Choices made during implementation (for your review)
+
+1. Nobody can change their own role, administrators included (your rule "users cannot modify their own roles").
+2. The last-administrator rule counts only **active** administrators and is enforced under a database lock plus row locks, so two administrators demoting each other at the same moment cannot leave none.
+3. Role changes to the same role change nothing and write no audit row.
+4. A suspended account gets `403`; at sign-in it is said only after the correct password, so a wrong password reveals nothing.
+5. `GET /api/auth/me` returns the server's view of the user; the front end asks it once when a saved session is restored.
+6. The browser name (first 255 characters) is stored with each session, only to tell sessions apart in the list.
+7. The 20-session limit is an addition; it stops endless sign-ins from filling the table.
+8. `console.log(req.user)` was removed from `/health`: it wrote the user's email to the server log.
+9. Sign-out in the browser is immediate; ending the session on the server happens in the background and is ignored if the server cannot be reached.
+10. The test runner runs any file named `test-*.js`, so the test helper is `db/unit-test-session.js`.
+
+##### Database migrations (test databases only)
+
+| Migration | Change |
+| --- | --- |
+| `010_add_users_role.sql` | `users.role varchar(20) NOT NULL DEFAULT 'member'`; every existing user becomes a member |
+| `011_add_users_status.sql` | `users.status varchar(20) NOT NULL DEFAULT 'active'`; every existing user stays active |
+| `012_create_sessions.sql` | `sessions` (`session_id` char(32) key, `user_id` with `ON DELETE CASCADE`, `created_at`, `expires_at`, `revoked_at`, `user_agent`) |
+| `013_create_audit_log.sql` | `audit_log` (actor, source `api` or `script`, action, target, old and new value, time); references to users are not cascading, because accounts are suspended, never deleted |
+
+The allowed role and status values are checked in code, because MySQL 5.7 ignores `CHECK`. `schema.sql` has the same structure, and the start-up check (`db/assert-database-ready.js`) now refuses a database missing any of these.
+
+| Database | State |
+| --- | --- |
+| `ai-powered-evangadi-forum_test` | 001 to 013 applied; empty |
+| `ai-powered-evangadi-forum_copy_test` | 001 to 013 applied. All 21 users became active members; every other table is identical to before |
+| `ai-powered-evangadi-forum` (original) | **Not migrated, not modified by this stage.** Structure identical to the pre-Stage-0 snapshot; no table changed between the start and the end of Stage 2 (checked 13:32); the real uploads folder is unchanged |
+
+- A second migration run applies nothing. A freshly migrated database, the migrated copy and `schema.sql` have the same tables, columns, indexes and foreign keys (the only difference is the `schema_migrations` bookkeeping table).
+- **Recovery:** the runner is forward-only. The way back for a database with data is the backup taken before migrating. The reverse was also rehearsed on `_test` and gave exactly the migration-009 structure; running the migrations again restored the Stage 2 structure:
+
+  ```sql
+  DROP TABLE `audit_log`;
+  DROP TABLE `sessions`;
+  ALTER TABLE `users` DROP COLUMN `status`;
+  ALTER TABLE `users` DROP COLUMN `role`;
+  DELETE FROM `schema_migrations` WHERE `name` IN ('010_add_users_role.sql','011_add_users_status.sql','012_create_sessions.sql','013_create_audit_log.sql');
+  ```
+
+  Dropping `role` loses every role assignment, so use it on a test database or after a backup.
+- `010` and `011` are not safe to repeat if interrupted between the change and its record, like `008`.
+
+##### Dependencies
+
+None added. No package was installed or changed (`package-lock.json` unchanged); `package.json` only gained the `admin:promote` script.
+
+##### Test, lint, build and CI results
+
+Re-run 2026-12-01 at 13:31 (test databases only).
+
+| Check | Result | Before Stage 2 |
+| --- | --- | --- |
+| Backend unit tests | 255/255 passed (49 new) | 206 |
+| Database tests (`_test` only) | 22/22 passed (15 new) | 7 |
+| Front-end tests | 89/89 passed in 13 files (47 new) | 42 in 9 files |
+| Lint | Passed (exit 0) | Passed |
+| Production build | Passed; JavaScript 706.24 kB (was 703.36), CSS 92.79 kB; the large-bundle warning remains | 703.36 kB |
+| `git diff --check` | Passed | Passed |
+| Secret scan | No new match. The one value that matches inside ordinary words matches the same number of times in the committed version of each file | |
+| GitHub Actions CI | **Not run** | Not run |
+
+Other checks:
+
+- **Deliberate breakage, 22 of 22 caught** (each change was made, a test failed, the file was restored byte for byte): let a suspended account through; accept a token without a session id; accept another user's session; accept any signing algorithm; trust a role in the token; skip permission checks; give an instructor `users.manage`; skip the permission on the role route; allow changing one's own role; let a suspended account sign in and get a session; allow demoting the last administrator (unit and real SQL); stop serialising role changes (the real-SQL race test failed); accept ended sessions; accept expired sessions; end anyone's session; drop the session limit; and five front-end ones (permissions always granted, route guard ignoring the permission, the old fixed role label, a late server answer reviving a signed-out session, sign-out not ending the server session).
+- **Real server against `_test`, 28 of 28:** refuses a database without 010 to 013 (and with only 010 and 011), then starts; registration gives member; the token names a stored session and holds no role; `/auth/me`; headers still sent; old-style token 401; the command promotes the first administrator and prints no email; refuses a non-test database name without confirmation; the new role shows on the next request with the same token; an administrator changes a role; an administrator cannot change their own; invalid role 400; an instructor is refused; both changes are in the audit log (`script` with no acting user, then `api`); session list, ending one by id, someone else's id 404, logout, logout-all, suspended sign-in 403.
+- **Existing tests:** every existing assertion still passes. Changes to existing tests (no assertion weakened): the 12 test files that signed their own tokens now use `createTestToken`, because tokens must name a session and unit tests have no database (`npm test` installs a stand-in session lookup; the database tests use the real one); the question authentication test awaits the now-asynchronous middleware; the start-up check test supplies realistic column and table rows; two sign-in stubs include `role` and `status`; three front-end tests answer the one-time "who am I" request offline.
+- Postman: the Milestone 2 collection checks only status codes, response shape, that errors have a text message, `user.id` and `token`, which still hold. The RAG collection's message checks concern validators and services this stage did not change. **Not a Postman run.**
+
+##### Acceptance criteria compared with evidence
+
+| Roadmap criterion | Evidence | Verdict |
+| --- | --- | --- |
+| A table-driven test checks each role against each protected action | `roles.test.js` (4 roles by 10 permissions, then `requirePermission` for each pair), plus HTTP tests; the front end has the same table | Met. Only `users.manage` has a real endpoint, so other rows are tested on the map and on test-only routes, not on real routes |
+| A role change or suspension applies on the very next request | Real SQL test and live server: the same token shows the new role at once; a suspended account gets 403 on the next request | Met for role change. Suspension was tested by setting the status directly: nothing sets it yet |
+| Logged-out and expired tokens return 401 | Real SQL: logout, logout-all, ended-by-id, expired session; unit: expired token | Met |
+| The last Admin cannot be demoted or suspended | Unit and real SQL, including two administrators demoting each other at once | Met for demotion. Suspending is not built until Stage 7, which must apply the same rule |
+| Each role change writes one audit entry | Real SQL and live server; no entry for a refused or unchanged request | Met |
+| Both Postman collections still log in and run | Not run | **Not verified** |
+
+| Prompt 2.1 test item | Verdict |
+| --- | --- |
+| A new user receives the default role | Verified (real SQL; the request cannot choose another) |
+| A member cannot use instructor-only features; an instructor cannot use moderator-only ones; a moderator cannot use admin-only ones | Verified on the permission map and on test-only routes; on the real admin route for all three. **No instructor-only or moderator-only endpoint exists yet** |
+| An administrator can do the approved operations | Verified |
+| Users cannot change their own role; unauthorised changes are rejected | Verified |
+| Valid session works; expired and revoked sessions are rejected | Verified |
+| Logout ends the intended session; logout-all ends all of the user's | Verified |
+| Another user's session cannot be ended | Verified (404, and it keeps working) |
+| Existing authentication kept as approved | Verified: Bearer tokens still used; older tokens refused as approved |
+| Administrators assign approved roles; others cannot; invalid roles rejected; changes audited; last administrator protected | Verified |
+| Registration, login, Q&A, RAG and Stage 1 behaviour still work | Verified by the earlier real-SQL tests (now with real sessions), the unit tests, and the live server |
+| No existing data lost | Verified on the copy: all 21 users kept, every other table identical |
+
+"Done means" checklist: all earlier tests, lint, front-end tests, build, server start (`_test` only), migration on a copy, README updated: **done**. **Not done:** Postman run; manual browser checks; CI.
+
+##### Security notes
+
+- Privilege escalation and role spoofing: the role is read from the database on every request; the token carries none; registration ignores `role` and `status`; the only writers of roles are the admin route and the local command, both through one service.
+- Session fixation and replay: new server-made id at every sign-in; a stolen token works until it expires or the session is ended (logout, logout-all, ending it by id, or the 20-session limit). Forging a token needs the signing secret **and** an existing session id of the right user.
+- The token is still stored in the browser's local storage, so a script running in the page could read it (decision D2, Option A). Mitigations: one-day lifetime, server-side ending, no raw HTML rendering found.
+- Errors and logs: every failed proof of a session is the same 401; suspended is said only after the right password; the `/health` log line that wrote the user's email was removed.
+
+##### Changed files
+
+Modified (34 with changes, not counting this tracker; `backend/db/config.js` is listed by `git status` only because the file's timestamp changed: its bytes equal the committed version):
+
+- Root: `README.md`
+- `backend/`: `package.json`; `db/assert-database-ready.js`, `db/schema.sql`, `db/unit-test-env.js`
+- `backend/src/`: `app.js`, `api/routes.js`, `utils/errors/index.js`, `middleware/authentication.js`; `api/auth/` controller, routes, service and validations
+- `backend/test/` (token helper only, plus two stub rows and the async test): `answer-create`, `embedding-timeout`, `gemini-question-services`, `question-create`, `rag-file-delete`, `rag-foundation`, `rag-query`, `rag-read`, `rag-search`, `rag-upload`, `rate-limit`, `security`
+- `frontend/src/`: `components/ProtectedRoute/` (component and test), `components/Sidebar/` (component and styles), `contexts/` (`AuthContext.jsx` and its test), `pages/NotFound/NotFound.test.jsx`, `services/auth/auth.service.js`, `services/core/api.client.js`
+
+New (28):
+
+- `backend/db/`: `migrations/010` to `013`, `promote-admin.js`, `unit-test-session.js`
+- `backend/db-tests/access-control.dbtest.js`
+- `backend/src/`: `config/roles.js`; `middleware/authorization.js`, `session-loader.js`; `api/auth/service/session.service.js`; `api/admin/` (controller, routes, service, validations)
+- `backend/test/`: `roles`, `authentication`, `auth-sessions`, `admin-role`, `promote-admin` (each `.test.js`)
+- `frontend/src/`: `lib/roles.js`, `lib/roles.test.js`; `components/Sidebar/navigation.js`, `Sidebar.test.jsx`; `pages/Forbidden/` (page, styles, test); `services/auth/auth.service.test.js`
+
+##### Known limitations and remaining work
+
+- Browser checks, Postman, CI: not done. The Postman collections lack the new routes.
+- No screen to list sessions or change roles (API and command only; Stage 7); nothing suspends an account until Stage 7.
+- Permissions for categories, locking, moderation and tickets are declared, not enforced, until those features exist.
+- The front end learns of a role change when the page is loaded again, not live; the server always enforces the current role.
+- Ordering of sessions uses whole seconds, so which of several sessions started in the same second is "oldest" is arbitrary.
+- The original database needs 001 to 013 (with a fresh backup and your explicit approval) before this branch can run on it; until then the server refuses to start there.
+- Open since the Stage 1 review: which other backend wrote document 21 into the original database (section 5).
+
+##### Manual browser checks (not done)
+
+Use `_copy_test` or `_test` with a temporary upload folder, in one line (never trailing backticks); first confirm the right backend owns port 3777 (it sends the header `x-content-type-options: nosniff`).
+
+```powershell
+cd "c:\Users\HP\Desktop\Evangadi\Phase-4(AI-Powered-Application-Development)\Week-3(Evangadi Forum)\AI-powered-Evangadi-Forum-I\backend"
+$env:DB_NAME = "ai-powered-evangadi-forum_copy_test"; $env:RAG_UPLOAD_DIR = "$env:TEMP\evangadi-stage2-uploads"; npm run dev
+```
+
+- [ ] Sign in with an existing account: it works, and the sidebar says "Member" (not "Learner")
+- [ ] Register a new account, sign in, ask a question and answer it from a second account
+- [ ] Promote one account in a second terminal (`npm run admin:promote -- --email <address>`, same two variables set) and reload: the sidebar says "Admin"
+- [ ] "Logout" returns to sign-in; using the browser's back button does not show private pages with data
+- [ ] Sign in on two browsers, press "Log out of all devices" in one: the other is sent to sign-in on its next action
+- [ ] With the server stopped, "Log out of all devices" shows an error and keeps you signed in
+- [ ] After a role change by the command, the other open page shows the new role after a reload
+- [ ] Upload a PDF, search it and ask a question (regression)
+- [ ] The browser console shows no CORS error
+
 #### DRAFT PROMPT for Stage 2: Roles and secure sessions (NOT APPROVED / NOT ISSUED)
 
 *Do not execute this draft. It applies only after the user issues or approves it.*
@@ -1776,6 +1990,8 @@ Start **Stage 3: Brevo email and accounts** only.
 Also confirm the Brevo account is approved for sending, a sender is verified and an API key exists.
 
 **Packages needing approval before installation:** none planned.
+
+**Added after Stage 2:** Test baselines are 255 backend, 22 database and 89 front-end tests. `authenticateUser` is asynchronous and loads the session, role and status from the database; `req.user` holds `id`, names, `email`, `role`, `status` and `sessionId`. Unit tests sign in with `createTestToken` from `db/unit-test-session.js`; real behaviour is tested in `db-tests/`. New migrations start at `014`, and the start-up check (`db/assert-database-ready.js`) must be extended for them. The original database needs 001 to 013 before it can run this branch. Security email must not be switchable off; account changes that should end sessions (password reset) can use `revokeAllSessions` in `session.service.js`.
 
 **Constraints verified after the roadmap was approved:** No `SKIP LOCKED`: claim jobs with an atomic update. Declare timestamp nullability and defaults explicitly. The original database does not yet have even the baseline migrations. Code that needs a new column or table fails against it until it is migrated: back it up, rehearse on a copy, then ask for explicit approval before migrating it.
 
@@ -2647,3 +2863,12 @@ Append new entries at the end. Do not edit earlier ones.
 | 2026-12-01 | Stage 1 browser checks reported complete by the user; read-only checks found a document added to the original database by a backend outside this project, and no matching activity in the copy (section 5). Stage 1 browser checks recorded as unconfirmed |
 | 2026-12-01 | Stage 1 re-verified (backend 206, database 7, front end 42, lint, build, `git diff --check`, secret scan) and committed locally with the user's approval |
 | 2026-12-01 | Stage 2 decisions D1 and D2 and defaults approved; Stage 2 implementation authorised after the Stage 1 commit |
+| 2026-12-01 | Stage 1 committed locally as `c2381a4de61e47aac91e0a2eed39f7943f12cae4` (61 files); original database confirmed untouched by that commit |
+| 2026-12-01 | Read-only investigation of document 21: its PDF is in a folder outside this project, so another backend wrote it; the browser-check commands were pasted with trailing backticks and most likely never set the variables (section 5) |
+| 2026-12-01 | Stage 2 started; migrations 010 to 013 applied to `_test` and `_copy_test` only (all 21 copy users became active members); original not touched |
+| 2026-12-01 | Stage 2 implemented; checks re-run at 13:31: backend 255, database 22, front end 89 tests, lint, build; 22 of 22 deliberate breakages caught; 28 of 28 live-server checks; reverse and re-apply of 010 to 013 rehearsed on `_test` |
+| 2026-12-01 | Tracker updated for Stage 2; nothing committed or pushed; awaiting review |
+| 2026-12-21 | The user asked to commit and push to GitHub with no Claude co-author and with their name (Prompt 2.3) |
+| 2026-12-21 | All checks re-run before the commit: backend 255, database 22, front end 89 tests, lint, build, `git diff --check`; nothing in the project had changed since 2026-12-01 |
+| 2026-12-21 | The three unpushed local commits carried a "Co-Authored-By" line, so they were rebuilt without it (same files, authors and dates; messages differ only by that line). Old to new: `f3e05713b99b1c24d472d6d3f49e5878a86bf7c4` to `62295e512fc8e61066e96a83b0606bae4ffe274e` (Stage 0); `bf560330d900e04a3126de8e5865ef0ee6f6c2e9` to `bbd149affad2b29b5bfa4d5b2951a134cdcc0eb4` (tracker); `c2381a4de61e47aac91e0a2eed39f7943f12cae4` to `f0b7f1493c5537b7daa6214023764d21ae00b55c` (Stage 1). The earlier rows of this log keep the old hashes. A local backup reference `refs/backup/before-coauthor-removal` still holds the old tip; it is not a branch and is not pushed |
+| 2026-12-21 | Stage 2 committed with the user as author and no co-author line; the branch was pushed to `origin/feature/evangadi-additional-features` (hash and CI result recorded at the next update) |

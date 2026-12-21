@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "../../App.jsx";
+import { authService } from "../../services/auth/auth.service.js";
 
 const open = (path) => {
   window.history.pushState({}, "", path);
@@ -22,6 +23,7 @@ describe("unknown addresses", () => {
   it("offer the forum to a signed-in user", () => {
     localStorage.setItem("token", "saved");
     localStorage.setItem("user", JSON.stringify({ id: 1, firstName: "Test" }));
+    vi.spyOn(authService, "getCurrentUser").mockResolvedValue({ id: 1, firstName: "Test" });
 
     open("/nowhere");
 

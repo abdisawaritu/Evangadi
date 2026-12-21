@@ -344,3 +344,11 @@
     color: rgb(239, 68, 68);
     /* text-red-500 */
 }
+
+/* Element: sidebar__error (logout-all failed) */
+.sidebar__error {
+    margin: 0;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.75rem;
+    color: rgb(239, 68, 68);
+}

@@ -26,6 +26,10 @@ CREATE TABLE `users` (
     `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     -- 1 = stored in the old normalised form (see db/migrations/008)
     `email_legacy_normalized` TINYINT(1) NOT NULL DEFAULT 0,
+    -- member, instructor, moderator or admin (db/migrations/010)
+    `role` VARCHAR(20) NOT NULL DEFAULT 'member',
+    -- active or suspended (db/migrations/011)
+    `status` VARCHAR(20) NOT NULL DEFAULT 'active',
     CHECK (`email` = LOWER(`email`)),
     
     INDEX `idx_users_email` (`email`)
@@ -139,6 +143,43 @@ CREATE TABLE `document_chunk_vectors` (
     `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (`chunk_id`) REFERENCES `document_chunks`(`chunk_id`) ON DELETE CASCADE,
     UNIQUE KEY `uniq_chunk_vectors_chunk_id` (`chunk_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- -----------------------------------------------------------------------------
+-- 8. Sessions Table
+-- One row per sign-in; a token names one row (db/migrations/012).
+-- -----------------------------------------------------------------------------
+DROP TABLE IF EXISTS `sessions`;
+CREATE TABLE `sessions` (
+    `session_id` CHAR(32) NOT NULL PRIMARY KEY,
+    `user_id` INT NOT NULL,
+    `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `expires_at` DATETIME NOT NULL,
+    `revoked_at` DATETIME NULL DEFAULT NULL,
+    `user_agent` VARCHAR(255) NULL DEFAULT NULL,
+    FOREIGN KEY (`user_id`) REFERENCES `users`(`user_id`) ON DELETE CASCADE,
+    INDEX `idx_sessions_user_id` (`user_id`, `revoked_at`, `expires_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- -----------------------------------------------------------------------------
+-- 9. Audit Log Table
+-- Append-only record of administrative actions (db/migrations/013).
+-- -----------------------------------------------------------------------------
+DROP TABLE IF EXISTS `audit_log`;
+CREATE TABLE `audit_log` (
+    `audit_id` BIGINT AUTO_INCREMENT PRIMARY KEY,
+    `actor_user_id` INT NULL DEFAULT NULL,
+    `source` VARCHAR(20) NOT NULL DEFAULT 'api',
+    `action` VARCHAR(50) NOT NULL,
+    `target_user_id` INT NULL DEFAULT NULL,
+    `old_value` VARCHAR(100) NULL DEFAULT NULL,
+    `new_value` VARCHAR(100) NULL DEFAULT NULL,
+    `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (`actor_user_id`) REFERENCES `users`(`user_id`),
+    FOREIGN KEY (`target_user_id`) REFERENCES `users`(`user_id`),
+    INDEX `idx_audit_log_target` (`target_user_id`, `created_at`),
+    INDEX `idx_audit_log_actor` (`actor_user_id`, `created_at`),
+    INDEX `idx_audit_log_created_at` (`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SET FOREIGN_KEY_CHECKS = 1;

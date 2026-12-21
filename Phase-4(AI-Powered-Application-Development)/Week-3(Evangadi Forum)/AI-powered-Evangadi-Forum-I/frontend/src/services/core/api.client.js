@@ -36,9 +36,11 @@ apiClient.interceptors.response.use(
   },
   (error) => {
     // Skip global 401 redirect for auth endpoints so components can handle login/register errors
+    // Ending a session may fail with 401 when it has already ended: that is fine.
     const isAuthEndpoint =
       error.config?.url?.includes("/api/auth/login") ||
-      error.config?.url?.includes("/api/auth/register");
+      error.config?.url?.includes("/api/auth/register") ||
+      error.config?.url === "/api/auth/logout";
 
     // Rate limits answer 429 with a message; supply one if it is missing.
     if (error.response?.status === 429 && !error.response.data?.msg) {

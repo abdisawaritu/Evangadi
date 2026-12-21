@@ -23,6 +23,7 @@ process.env.RAG_UPLOAD_DIR = uploadDir;
 
 const { default: bcrypt } = await import("bcryptjs");
 const { default: jwt } = await import("jsonwebtoken");
+const { createTestToken } = await import("../db/unit-test-session.js");
 const { db } = await import("../db/config.js");
 const { mainRouter } = await import("../src/api/routes.js");
 const { errorHandler } = await import("../src/middleware/error-handler.js");
@@ -36,7 +37,7 @@ const originalConsoleError = console.error;
 console.error = () => {};
 db.execute = async (sql, params) => {
   if (sql.includes("FROM users") && sql.includes("password_hash")) {
-    return [[{ user_id: 1, first_name: "Test", last_name: "User", email: params[0], password_hash: hash }]];
+    return [[{ user_id: 1, first_name: "Test", last_name: "User", email: params[0], password_hash: hash, role: "member", status: "active" }]];
   }
   if (sql.startsWith("INSERT")) return [{ insertId: 5 }];
   return [[]];
@@ -64,7 +65,7 @@ const request = async (method, url, { ip = "10.0.0.1", userId, body, form } = {}
     method,
     headers: {
       "X-Forwarded-For": ip,
-      ...(userId ? { Authorization: `Bearer ${jwt.sign({ id: userId }, process.env.JWT_SECRET)}` } : {}),
+      ...(userId ? { Authorization: `Bearer ${createTestToken(userId)}` } : {}),
       ...(body ? { "Content-Type": "application/json" } : {}),
     },
     body: form ?? (body ? JSON.stringify(body) : undefined),

@@ -10,6 +10,7 @@ const { default: answerRoutes } = await import(
 );
 const { errorHandler } = await import("../src/middleware/error-handler.js");
 const jwt = (await import("jsonwebtoken")).default;
+const { createTestToken } = await import("../db/unit-test-session.js");
 
 const app = express();
 app.use(express.json());
@@ -26,7 +27,7 @@ after(async () => {
 });
 
 const createToken = (id = 7) =>
-  jwt.sign({ id }, process.env.JWT_SECRET);
+  createTestToken(id);
 
 const withDatabase = async (execute, action) => {
   const originalExecute = db.execute;

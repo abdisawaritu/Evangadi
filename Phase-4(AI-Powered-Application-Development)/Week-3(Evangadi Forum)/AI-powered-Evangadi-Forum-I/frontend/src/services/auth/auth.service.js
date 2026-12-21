@@ -40,6 +40,47 @@ function logout() {
 }
 
 /**
+ * The signed-in user as the server sees them now: role and status included.
+ * @returns {Promise<Object>}
+ */
+async function getCurrentUser() {
+  const response = await apiClient.get("/api/auth/me");
+  return response.data.user;
+}
+
+/**
+ * Saves the user the server returned, so a reload shows the same role.
+ */
+function saveUser(user) {
+  localStorage.setItem("user", JSON.stringify(user));
+}
+
+/**
+ * Ends one session on the server. The token is passed in because the saved
+ * one may already be cleared by the time the request is sent.
+ */
+async function endSession(token) {
+  if (!token) return;
+  await apiClient.post("/api/auth/logout", null, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+}
+
+/**
+ * Ends every session of the signed-in user on the server, then clears this
+ * device. If the server cannot be reached nothing is cleared, so the person
+ * is not told they are signed out everywhere when they are not.
+ */
+async function logoutAll() {
+  try {
+    await apiClient.post("/api/auth/logout-all");
+  } catch (error) {
+    throw handleAuthError(error);
+  }
+  logout();
+}
+
+/**
  * Retrieves the stored JWT token from localStorage.
  */
 function getStoredToken() {
@@ -91,6 +132,8 @@ function handleAuthError(error) {
       return new Error(backendMessage || "Invalid input data.");
     case 401:
       return new Error(backendMessage || "Invalid email or password.");
+    case 403:
+      return new Error(backendMessage || "You do not have permission to do that.");
     case 500:
       return new Error(
         "Something went wrong on our end. Please try again later.",
@@ -107,6 +150,10 @@ export const authService = {
   register,
   login,
   logout,
+  logoutAll,
+  endSession,
+  getCurrentUser,
+  saveUser,
   getStoredToken,
   getStoredUser,
   isAuthenticated,

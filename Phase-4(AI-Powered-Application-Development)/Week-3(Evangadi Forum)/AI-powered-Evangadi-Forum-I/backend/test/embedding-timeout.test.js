@@ -9,6 +9,7 @@ process.env.GEMINI_API_KEY = "fake-key-for-timeout-test";
 process.env.GEMINI_EMBEDDING_TIMEOUT_MS = "150";
 
 const { default: jwt } = await import("jsonwebtoken");
+const { createTestToken } = await import("../db/unit-test-session.js");
 const { db } = await import("../db/config.js");
 const { mainRouter } = await import("../src/api/routes.js");
 const { errorHandler } = await import("../src/middleware/error-handler.js");
@@ -83,7 +84,7 @@ test("posting a question during a hung request fails cleanly and stores nothing"
 test("question search answers 503 instead of hanging", async () => {
   const response = await fetch(
     `http://127.0.0.1:${server.address().port}/api/questions/search?query=database`,
-    { headers: { Authorization: `Bearer ${jwt.sign({ id: 7 }, process.env.JWT_SECRET)}` } },
+    { headers: { Authorization: `Bearer ${createTestToken(7)}` } },
   );
   assert.equal(response.status, 503);
 });

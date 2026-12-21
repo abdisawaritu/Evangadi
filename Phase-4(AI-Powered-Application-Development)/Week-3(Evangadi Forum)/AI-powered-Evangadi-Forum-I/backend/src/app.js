@@ -21,7 +21,6 @@ export function createApp(env = process.env) {
 
   // Health check
   app.get("/health", authenticateUser, (req, res) => {
-    console.log(req.user);
     res.json({ status: "ok", timestamp: new Date() });
   });
   //  main router

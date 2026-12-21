@@ -3,9 +3,12 @@ import jwt from 'jsonwebtoken';
 import { safeExecute } from '../../../../db/config.js';
 import {
   BadRequestError,
+  ForbiddenError,
   UnauthenticatedError,
 } from '../../../utils/errors/index.js';
+import { DEFAULT_ROLE } from '../../../config/roles.js';
 import { canonicalEmail, legacyEmailForm } from '../email.js';
+import { createSession, newSessionId } from './session.service.js';
 
 const JWT_SECRET = process.env.JWT_SECRET;
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '1d';
@@ -23,7 +26,7 @@ if (!JWT_SECRET) {
  * @param {string} email - The email to look up.
  * @returns {Promise<Object|undefined>} The matching row.
  */
-const findAccountByEmail = async (columns, email) => {
+export const findAccountByEmail = async (columns, email) => {
   const typed = canonicalEmail(email);
   const rows = await safeExecute(
     `SELECT ${columns} FROM users
@@ -92,6 +95,8 @@ export const registerService = async ({
     firstName,
     lastName,
     email: normalizedEmail,
+    // The database default; nothing in the request can choose a role.
+    role: DEFAULT_ROLE,
   };  // this return attaches on the controller
 };
 
@@ -104,9 +109,9 @@ export const registerService = async ({
  * @returns {Promise<Object>} An object containing the user and token.
  * @throws {UnauthenticatedError} If authentication fails.
  */
-export const loginService = async ({ email, password }) => {
+export const loginService = async ({ email, password, userAgent }) => {
   const user = await findAccountByEmail(
-    'user_id, first_name, last_name, email, password_hash',
+    'user_id, first_name, last_name, email, password_hash, role, status',
     email,
   );
 
@@ -120,13 +125,24 @@ export const loginService = async ({ email, password }) => {
     throw new UnauthenticatedError('Invalid email or password');
   }
 
-  const payload = {
-    id: user.user_id,
-    firstName: user.first_name,
-    lastName: user.last_name,
-  };
+  // Said only after the password was right, so it does not reveal accounts.
+  if (user.status !== 'active') {
+    throw new ForbiddenError('This account is not active.');
+  }
 
-  const token = jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
+  // Every sign-in starts a new session with an id made here. The token names
+  // it; ending the session ends the token. Nothing from the request chooses it.
+  const sessionId = newSessionId();
+  const token = jwt.sign({ id: user.user_id, sid: sessionId }, JWT_SECRET, {
+    algorithm: 'HS256',
+    expiresIn: JWT_EXPIRES_IN,
+  });
+  await createSession({
+    sessionId,
+    userId: user.user_id,
+    expiresAtUnix: jwt.decode(token).exp,
+    userAgent,
+  });
 
   return {
     user: {
@@ -134,6 +150,7 @@ export const loginService = async ({ email, password }) => {
       firstName: user.first_name,
       lastName: user.last_name,
       email: user.email,
+      role: user.role,
     },
     token,
   };

@@ -9,7 +9,8 @@
     "test": "node --import ./db/unit-test-env.js --test",
     "test:db": "node --test --test-concurrency=1 \"db-tests/*.dbtest.js\"",
     "db:status": "node db/migrate.js status",
-    "db:migrate": "node db/migrate.js up"
+    "db:migrate": "node db/migrate.js up",
+    "admin:promote": "node db/promote-admin.js"
   },
   "keywords": [],
   "author": "",

@@ -32,6 +32,7 @@ const { resolveStoragePath } = await import(
 );
 const { ServiceUnavailableError } = await import("../src/utils/errors/index.js");
 const jwt = (await import("jsonwebtoken")).default;
+const { createTestToken } = await import("../db/unit-test-session.js");
 
 const app = express();
 app.use(express.json());
@@ -65,7 +66,7 @@ after(async () => {
 
 const OWNER_ID = 7;
 const OTHER_USER_ID = 8;
-const createToken = (id = OWNER_ID) => jwt.sign({ id }, process.env.JWT_SECRET);
+const createToken = (id = OWNER_ID) => createTestToken(id);
 
 // ---------------------------------------------------------------------------
 // Helpers: real PDF bytes, fake database, fake Gemini

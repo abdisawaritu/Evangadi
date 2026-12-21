@@ -15,6 +15,7 @@ const {
   generateQuestionDraftCoachService,
 } = await import("../src/api/question/service/geminiTextCoach.service.js");
 const jwt = (await import("jsonwebtoken")).default;
+const { createTestToken } = await import("../db/unit-test-session.js");
 
 const app = express();
 app.use(express.json());
@@ -30,7 +31,7 @@ after(async () => {
   );
 });
 
-const createToken = () => jwt.sign({ id: 7 }, process.env.JWT_SECRET);
+const createToken = () => createTestToken(7);
 
 const withDatabase = async (execute, action) => {
   const originalExecute = db.execute;

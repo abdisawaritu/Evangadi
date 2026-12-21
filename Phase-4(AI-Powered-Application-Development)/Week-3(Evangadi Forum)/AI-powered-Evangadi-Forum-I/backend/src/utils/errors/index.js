@@ -34,6 +34,13 @@ export class ForbiddenError extends CustomAPIError {
   }
 }
 
+export class ConflictError extends CustomAPIError {
+  constructor(message) {
+    super(message);
+    this.statusCode = StatusCodes.CONFLICT; // 409
+  }
+}
+
 export class TooManyRequestsError extends CustomAPIError {
   constructor(message) {
     super(message);

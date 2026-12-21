@@ -1,11 +1,16 @@
+import { useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { LayoutDashboard, LogOut, MessageSquare, FileText } from "lucide-react";
 import { useAuth } from "../../contexts/useAuth.js";
+import { roleLabel } from "../../lib/roles.js";
+import { visibleNavItems } from "./navigation.js";
 import styles from "./Sidebar.module.css";
 
 /**
  * Primary navigation: paths must match `App.jsx` routes.
- * Add rows here when you ship new sections (e.g. Admin, Bookmarks).
+ * Add rows here when you ship new sections (e.g. Admin, Bookmarks). A row with
+ * a `permission` (a key of PERMISSIONS in lib/roles.js) is shown only to roles
+ * that hold it; a row without one is for everyone.
  */
 const NAV_ITEMS = [
   { icon: LayoutDashboard, label: "Home", path: "/dashboard" },
@@ -15,7 +20,17 @@ const NAV_ITEMS = [
 
 export default function Sidebar() {
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user, logout, logoutAll } = useAuth();
+  const [logoutAllError, setLogoutAllError] = useState("");
+
+  const handleLogoutAll = async () => {
+    setLogoutAllError("");
+    try {
+      await logoutAll();
+    } catch (error) {
+      setLogoutAllError(error?.message || "Could not sign you out everywhere. Try again.");
+    }
+  };
 
   return (
     <aside className={styles.sidebar}>
@@ -47,7 +62,7 @@ export default function Sidebar() {
 
       <nav className={styles.sidebar__nav} aria-label="Main navigation">
         <p className={styles.sidebar__navLabel}>Navigate</p>
-        {NAV_ITEMS.map((item) => (
+        {visibleNavItems(NAV_ITEMS, user?.role).map((item) => (
           <div key={item.path} className={styles["sidebar__nav-item-wrapper"]}>
             <NavLink
               to={item.path}
@@ -105,7 +120,7 @@ export default function Sidebar() {
               <p className={styles.sidebar__name}>
                 {user?.firstName} {user?.lastName}
               </p>
-              <p className={styles.sidebar__role}>Learner</p>
+              <p className={styles.sidebar__role}>{roleLabel(user?.role)}</p>
             </div>
           </div>
 
@@ -117,6 +132,19 @@ export default function Sidebar() {
             <LogOut size={16} />
             <span>Logout</span>
           </button>
+          <button
+            type="button"
+            onClick={handleLogoutAll}
+            className={styles.sidebar__logout}
+          >
+            <LogOut size={16} />
+            <span>Log out of all devices</span>
+          </button>
+          {logoutAllError && (
+            <p className={styles.sidebar__error} role="alert">
+              {logoutAllError}
+            </p>
+          )}
         </div>
       </div>
     </aside>

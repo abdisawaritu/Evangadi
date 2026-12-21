@@ -15,6 +15,7 @@ const { authenticateUser } = await import(
 );
 const { validationResult } = await import("express-validator");
 const jwt = (await import("jsonwebtoken")).default;
+const { createTestToken } = await import("../db/unit-test-session.js");
 
 const payload = {
   userId: 7,
@@ -97,24 +98,22 @@ test("question validation rejects blank fields and trims valid fields", async ()
   assert.equal(valid.req.body.content, "Detailed question content.");
 });
 
-test("question authentication rejects absent and invalid bearer tokens", () => {
+// authenticateUser looks the session up, so it is asynchronous (Stage 2).
+test("question authentication rejects absent and invalid bearer tokens", async () => {
   for (const authorization of [undefined, "Bearer invalid"]) {
-    let caughtError;
-    try {
+    await assert.rejects(
       authenticateUser(
         { headers: { authorization } },
         {},
         () => assert.fail("unauthenticated request must not continue"),
-      );
-    } catch (error) {
-      caughtError = error;
-    }
-    assert.equal(caughtError?.statusCode, 401);
+      ),
+      (error) => error?.statusCode === 401,
+    );
   }
 
-  const token = jwt.sign({ id: 7 }, process.env.JWT_SECRET);
+  const token = createTestToken(7);
   const req = { headers: { authorization: `Bearer ${token}` } };
-  authenticateUser(req, {}, () => {});
+  await authenticateUser(req, {}, () => {});
   assert.equal(req.user.id, 7);
 });
 

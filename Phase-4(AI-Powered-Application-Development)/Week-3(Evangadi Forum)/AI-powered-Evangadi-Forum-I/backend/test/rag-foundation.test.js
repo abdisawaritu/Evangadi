@@ -20,6 +20,7 @@ const { assertOwnedDocument, countDocumentsForUser, mapDocument } =
   await import("../src/api/rag/service/rag.service.js");
 const { uploadRoot } = await import("../src/api/rag/rag.upload.config.js");
 const jwt = (await import("jsonwebtoken")).default;
+const { createTestToken } = await import("../db/unit-test-session.js");
 
 const app = express();
 app.use(express.json());
@@ -38,7 +39,7 @@ after(async () => {
 
 const OWNER_ID = 7;
 const OTHER_USER_ID = 8;
-const createToken = (id = OWNER_ID) => jwt.sign({ id }, process.env.JWT_SECRET);
+const createToken = (id = OWNER_ID) => createTestToken(id);
 
 const documentRow = (overrides) => ({
   document_id: 5,

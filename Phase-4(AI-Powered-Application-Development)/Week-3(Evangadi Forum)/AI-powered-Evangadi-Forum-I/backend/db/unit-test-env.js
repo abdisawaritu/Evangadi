@@ -22,3 +22,8 @@ for (const name of [
 ]) {
   process.env[`RATE_LIMIT_${name}`] = "100000";
 }
+
+// Sign-in in unit tests: a stand-in for the sessions table (db/unit-test-session.js).
+const { setSessionLoader } = await import("../src/middleware/session-loader.js");
+const { testSessionLoader } = await import("./unit-test-session.js");
+setSessionLoader(testSessionLoader);
