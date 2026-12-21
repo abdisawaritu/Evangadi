@@ -1,0 +1,30 @@
+.block {
+  margin: 0 0 16px;
+  max-width: 100%;
+  min-width: 0;
+  background-color: #0d0d0d;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  overflow: hidden;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 8px 4px 16px;
+  background-color: rgba(255, 255, 255, 0.06);
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.lang {
+  text-transform: lowercase;
+}
+
+/* the highlighter renders its own <pre>; it scrolls sideways instead of widening the page */
+.block pre {
+  overflow-x: auto;
+  max-width: 100%;
+}

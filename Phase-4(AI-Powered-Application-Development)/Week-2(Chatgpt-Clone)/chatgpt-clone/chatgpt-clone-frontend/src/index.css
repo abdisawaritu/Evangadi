@@ -1,5 +1,5 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap");
-
+/* Global tokens, reset and base typography. (App.css used to repeat all of this - it now only holds layout.)
+   The Inter font is loaded once, from index.html. */
 :root {
   --bg-sidebar: #171717;
   --bg-main: #212121;
@@ -9,6 +9,8 @@
   --text-secondary: #b4b4b4;
   --border-color: rgba(255, 255, 255, 0.1);
   --accent-color: #10a37f;
+
+  color-scheme: dark;
 }
 
 * {
@@ -17,25 +19,45 @@
   padding: 0;
 }
 
+html,
+body,
+#root {
+  height: 100%;
+}
+
 body {
-  font-family: "Inter", sans-serif;
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   background-color: var(--bg-main);
   color: var(--text-primary);
-  height: 100vh;
   overflow: hidden;
+  -webkit-text-size-adjust: 100%;
 }
 
-/* app Layout */
-.app {
-  display: flex;
-  height: 100vh;
-  width: 100vw;
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
 }
 
-/* Main Chat Area */
-.main  {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  position: relative;
+:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+/* typing areas draw their own focus ring on the surrounding box */
+textarea:focus-visible,
+input[type="search"]:focus-visible {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
