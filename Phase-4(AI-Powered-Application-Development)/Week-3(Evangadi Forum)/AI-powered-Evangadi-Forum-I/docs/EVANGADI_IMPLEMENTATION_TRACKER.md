@@ -20,11 +20,11 @@ These rules apply to every session, including after context compaction and in a 
 | Item | State (verified 2026-12-21) |
 | --- | --- |
 | Branch | `feature/evangadi-additional-features`, pushed to `origin/feature/evangadi-additional-features` on 2026-12-21 (not merged) |
-| Current commit | The Stage 2 commit (`feat: Stage 2 roles and secure sessions (RBAC, database-backed sessions, role management, audit log)`; its hash is recorded at the next update), on top of the Stage 1 commit `f0b7f1493c5537b7daa6214023764d21ae00b55c` |
+| Current commit | The Stage 2 commit (`feat: Stage 2 roles and secure sessions (RBAC, database-backed sessions, role management, audit log)`; `841fc2779cab87e2a73a452077418661fdfe1bc4`), on top of the Stage 1 commit `f0b7f1493c5537b7daa6214023764d21ae00b55c` |
 | Commit history | Stage 0 `62295e5`, tracker `bbd149a`, Stage 1 `f0b7f14`. These three were rebuilt on 2026-12-21 to remove a "Co-Authored-By" line before the push (same files, authors and dates; new hashes). The old hashes are in the history log |
 | `main` | `124c84b` (the ChatGPT Clone merge). This branch was created from `c8b977a` and has not been merged with or rebased onto the newer `main` |
-| Working tree | Clean for this project once the Stage 2 commit is made. Uncommitted ChatGPT Clone files elsewhere in the repository are not part of this project and are never staged by it |
-| Current stage | **Stage 2: approved and committed on 2026-12-21, and pushed.** Browser checks and Postman **not verified**; the CI result for the push is recorded at the next update (section 8, Stage 2 record) |
+| Working tree | Clean for this project except for this tracker update (the Stage 2 hash and the CI result), which is not committed yet. Uncommitted ChatGPT Clone files elsewhere in the repository are not part of this project and are never staged by it |
+| Current stage | **Stage 2: approved and committed on 2026-12-21, and pushed.** Browser checks and Postman **not verified**. **CI passed on GitHub on 2026-12-21 (run 50895652348 on `841fc27`; both jobs succeeded)** (section 8, Stage 2 record) |
 | Databases | `_test` and `_copy_test` are migrated 001 to 013. The original has **no** migrations applied and was not modified by Stage 2. It gained one document (id 21) from a backend outside this project (section 5) |
 | Running this branch | The server **refuses to start against the original database** until it has migrations 001 to 013, which needs your separate approval |
 | Next action | Wait for the user's instruction. Stage 3 is not approved |
@@ -32,9 +32,9 @@ These rules apply to every session, including after context compaction and in a 
 
 | Stage | Name | Status |
 | --- | --- | --- |
-| 0 | Safety net | Approved and committed (`62295e5`), pushed 2026-12-21. Browser write steps unconfirmed; CI result at the next update |
-| 1 | Security hardening | Approved and committed (`f0b7f14`), pushed 2026-12-21. Browser (user-reported, unconfirmed) and Postman not verified; CI result at the next update |
-| 2 | Roles and secure sessions | Implemented, verified locally, approved and committed 2026-12-21 (hash at the next update), pushed. Browser and Postman not verified; CI result at the next update |
+| 0 | Safety net | Approved and committed (`62295e5`), pushed 2026-12-21. Browser write steps unconfirmed; CI passed 2026-12-21 |
+| 1 | Security hardening | Approved and committed (`f0b7f14`), pushed 2026-12-21. Browser (user-reported, unconfirmed) and Postman not verified; CI passed 2026-12-21 |
+| 2 | Roles and secure sessions | Implemented, verified locally, approved and committed 2026-12-21 (`841fc27`), pushed. Browser and Postman not verified; CI passed 2026-12-21 |
 | 3 | Brevo email and accounts | Not started |
 | 4 | Core Q&A and mobile navigation | Not started |
 | 5 | Accepted answers, voting and comments | Not started |
@@ -190,6 +190,11 @@ Found during Stage 1:
 - Express `trust proxy` is not set. Behind a proxy, all users would share one address for the per-address limits: settle this with D9.
 - Rate-limit counts are held in server memory and reset when the server restarts.
 
+Found when the branch was first pushed (2026-12-21):
+
+- The first GitHub Actions run (workflow "Evangadi Forum (individual) CI", run 50895652348, commit `841fc27`) passed: "Frontend lint, tests and build" and "Backend tests" (unit tests, migrating an empty MySQL 5.7 database, migrating again with nothing applied, database tests). It ran with no Gemini key.
+- Both jobs show a warning from the checkout clean-up step: `fatal: No url found for submodule path 'Phase-3/Week-18/Props-Demo-May22nd' in .gitmodules`. It is a broken submodule entry elsewhere in the repository, not in this project; it did not fail the run.
+
 Found on 2026-12-01 while the user ran the Stage 1 browser checks (read-only investigation; nothing was changed):
 
 - The original database gained one document (id 21, owner user 4, 9 chunks) at 09:33 local time, between two snapshots taken by this project's tools. Its file is in `C:\Users\HP\Desktop\ai-powered-evangadi-forum\backend\uploads\rag\4\`, a folder outside the individual project. That folder was not opened (it may be the group project). So **a backend started from another folder uses the same database name, and so the original data.** This project's server cannot have written it: it refuses a database without migrations 008 and 009, and its upload folder did not receive the file.
@@ -206,14 +211,14 @@ Found during Stage 2:
 
 ## 6. Stage 0 record
 
-**Status: committed on 2026-12-01 after the user's approval (rebuilt without a co-author line and pushed on 2026-12-21; the commit hashes below are the new ones). Postman not verified; the CI result is recorded at the next update. Browser checks reported complete by the user; the steps that write data are not confirmed (see "Browser checks" below).**
+**Status: committed on 2026-12-01 after the user's approval (rebuilt without a co-author line and pushed on 2026-12-21; the commit hashes below are the new ones). Postman not verified; CI passed on GitHub on 2026-12-21 (run 50895652348 on `841fc27`; both jobs succeeded). Browser checks reported complete by the user; the steps that write data are not confirmed (see "Browser checks" below).**
 
 ### Commits
 
 | Commit | Message | Files |
 | --- | --- | --- |
 | `62295e512fc8e61066e96a83b0606bae4ffe274e` | `chore: Stage 0 safety net (migrations, test database, frontend tests, lint, CI)` | 39 |
-| The commit containing this file (hash to be recorded at the next update) | `docs: add implementation tracker` | 2 |
+| `bbd149affad2b29b5bfa4d5b2951a134cdcc0eb4` | `docs: add implementation tracker` | 2 |
 
 Hash recorded at the Stage 1 update: the documentation commit is `bbd149affad2b29b5bfa4d5b2951a134cdcc0eb4`.
 
@@ -278,7 +283,7 @@ One check was repeated: the first fresh-database comparison was invalid because 
 | Server start (`npm run dev`, test database) | Not checked | Started and answered requests |
 | `git diff --check` | Not applicable | Clean |
 | Secret scan of changed files | Not applicable | No database password, JWT secret or Gemini key found |
-| **GitHub Actions CI** | None | **Not verified: never run** |
+| **GitHub Actions CI** | None | **Not verified: never run** (later: passed on GitHub on 2026-12-21, run 50895652348) |
 
 ### Acceptance criteria
 
@@ -345,7 +350,7 @@ So no new user, question, answer or document from the reported steps reached the
 - [ ] Upload a PDF, search it and get a cited answer (reported; not confirmed)
 - [ ] Register a new account (not reported)
 - [ ] Run both Postman collections against a disposable database
-- [ ] After an approved push: confirm the CI run passes
+- [x] After an approved push: confirm the CI run passes (passed 2026-12-21, run 50895652348 on `841fc27`; it covers every stage on the branch)
 
 ## 7. Approved roadmap
 
@@ -849,7 +854,7 @@ Please:
 
 ### Stage 1: Security hardening (Low)
 
-**Status: implemented and locally verified on 2026-12-01; approved for a local commit, committed (`f0b7f14`) and pushed on 2026-12-21. Browser checks and Postman not verified; the CI result is recorded at the next update.** The user issued Prompts 1.1 to 1.3 below. The draft after the record was never issued and is kept for history.
+**Status: implemented and locally verified on 2026-12-01; approved for a local commit, committed (`f0b7f14`) and pushed on 2026-12-21. Browser checks and Postman not verified; CI passed on GitHub on 2026-12-21 (run 50895652348 on `841fc27`; both jobs succeeded).** The user issued Prompts 1.1 to 1.3 below. The draft after the record was never issued and is kept for history.
 
 #### Stage 1: prompts used (exact)
 
@@ -1040,7 +1045,7 @@ Re-run 2026-12-01 at 01:00.
 | Lint | Passed (exit 0) | Passed |
 | Production build | Passed; JavaScript 703.36 kB, CSS 91.97 kB; the large-bundle warning remains | JavaScript 700.60 kB |
 | `git diff --check` | Passed | Passed |
-| GitHub Actions CI | **Not run** (nothing pushed) | Not run |
+| GitHub Actions CI | **Not run** at the time (nothing pushed); later passed on GitHub on 2026-12-21 (run 50895652348) | Not run |
 
 No existing test assertion was changed; tests were only added. The unit-test environment now sets very high rate limits so that other tests are not blocked.
 
@@ -1137,7 +1142,7 @@ Close that terminal afterwards so the two variables do not carry over. Older doc
 - [ ] Check the landing and footer wording and the Knowledge base link
 - [ ] Browser console shows no CORS error at the frontend's address
 - [ ] Run both Postman collections against a disposable database
-- [ ] After an approved push: confirm the CI run passes
+- [x] After an approved push: confirm the CI run passes (passed 2026-12-21, run 50895652348 on `841fc27`; it covers every stage on the branch)
 
 **Outcome so far (2026-12-01):** the user reported the checks done, but the databases show no matching activity in `_copy_test` (one new user, no questions, answers or uploads) and an upload appeared in the **original** through a backend from another folder (section 5). Treat every item above as **not verified** and repeat them with the commands below, which avoid the backtick problem. First confirm the right backend owns port 3777.
 
@@ -1229,7 +1234,7 @@ Objective: close the cheap, serious gaps and fix small visible faults.
 
 ### Stage 2: Roles and secure sessions (High)
 
-**Status: implemented and locally verified on 2026-12-01; approved for commit and push on 2026-12-21 and committed and pushed (hash and CI result at the next update). Browser checks and Postman not verified.** The user issued Prompts 2.1 to 2.3 below. The draft after them was never issued and is kept for history.
+**Status: implemented and locally verified on 2026-12-01; approved for commit and push on 2026-12-21 and committed (`841fc27`) and pushed. Browser checks and Postman not verified; CI passed on GitHub on 2026-12-21 (run 50895652348 on `841fc27`; both jobs succeeded).** The user issued Prompts 2.1 to 2.3 below. The draft after them was never issued and is kept for history.
 
 #### Stage 2: prompts used (exact)
 
@@ -1659,7 +1664,7 @@ commit  , push ,  the changes  made to github  with  no claude  as coaother with
 
 #### Stage 2 record (2026-12-01)
 
-**Commits:** approved by the user on 2026-12-21 (Prompt 2.3) and made with the message `feat: Stage 2 roles and secure sessions (RBAC, database-backed sessions, role management, audit log)`, with the user as author and no co-author line; its hash is recorded at the next update. The base is the Stage 1 commit `f0b7f1493c5537b7daa6214023764d21ae00b55c`. Before the commit, all checks were re-run on 2026-12-21: backend 255/255, database 22/22, front end 89/89, lint exit 0, build passed, `git diff --check` clean. Only this project's files were staged; the uncommitted ChatGPT Clone files elsewhere in the repository were left alone.
+**Commits:** approved by the user on 2026-12-21 (Prompt 2.3) and made with the message `feat: Stage 2 roles and secure sessions (RBAC, database-backed sessions, role management, audit log)`, with the user as author and no co-author line; its hash is `841fc2779cab87e2a73a452077418661fdfe1bc4`. The base is the Stage 1 commit `f0b7f1493c5537b7daa6214023764d21ae00b55c`. Before the commit, all checks were re-run on 2026-12-21: backend 255/255, database 22/22, front end 89/89, lint exit 0, build passed, `git diff --check` clean. Only this project's files were staged; the uncommitted ChatGPT Clone files elsewhere in the repository were left alone.
 
 **Status by area** (fully implemented = code and automated tests; "not verified" = not done or not observed)
 
@@ -1761,7 +1766,7 @@ Re-run 2026-12-01 at 13:31 (test databases only).
 | Production build | Passed; JavaScript 706.24 kB (was 703.36), CSS 92.79 kB; the large-bundle warning remains | 703.36 kB |
 | `git diff --check` | Passed | Passed |
 | Secret scan | No new match. The one value that matches inside ordinary words matches the same number of times in the committed version of each file | |
-| GitHub Actions CI | **Not run** | Not run |
+| GitHub Actions CI | **Not run** at the time; later passed on GitHub on 2026-12-21 for this commit (run 50895652348) | Not run |
 
 Other checks:
 
@@ -2872,3 +2877,5 @@ Append new entries at the end. Do not edit earlier ones.
 | 2026-12-21 | All checks re-run before the commit: backend 255, database 22, front end 89 tests, lint, build, `git diff --check`; nothing in the project had changed since 2026-12-01 |
 | 2026-12-21 | The three unpushed local commits carried a "Co-Authored-By" line, so they were rebuilt without it (same files, authors and dates; messages differ only by that line). Old to new: `f3e05713b99b1c24d472d6d3f49e5878a86bf7c4` to `62295e512fc8e61066e96a83b0606bae4ffe274e` (Stage 0); `bf560330d900e04a3126de8e5865ef0ee6f6c2e9` to `bbd149affad2b29b5bfa4d5b2951a134cdcc0eb4` (tracker); `c2381a4de61e47aac91e0a2eed39f7943f12cae4` to `f0b7f1493c5537b7daa6214023764d21ae00b55c` (Stage 1). The earlier rows of this log keep the old hashes. A local backup reference `refs/backup/before-coauthor-removal` still holds the old tip; it is not a branch and is not pushed |
 | 2026-12-21 | Stage 2 committed with the user as author and no co-author line; the branch was pushed to `origin/feature/evangadi-additional-features` (hash and CI result recorded at the next update) |
+| 2026-12-21 | The branch was pushed to `origin/feature/evangadi-additional-features` at `841fc2779cab87e2a73a452077418661fdfe1bc4` (the Stage 2 commit, with the user as author and no co-author line); the remote branch equals the local one; `main` on GitHub was not touched |
+| 2026-12-21 | First GitHub Actions run, on `841fc27`: passed (both jobs). The Stage 0 and Stage 1 CI items are closed by it. A harmless submodule warning from elsewhere in the repository is recorded in section 5 |
