@@ -26,7 +26,7 @@ The backend only accepts browser origins listed in its `CORS_ORIGIN` (defaults c
 | `npm run lint` | ESLint (ignores `dist`, `.e2e-dist`, the stale nested `frontend/` copy and `__MACOSX`) |
 | `npm test` / `npm run test:watch` | 119 unit and component tests (vitest + jsdom + Testing Library) |
 | `npm run check` | lint + tests + build — run this before every commit / in CI |
-| `npm run test:e2e` | 50 browser checks in real Chrome (see below) |
+| `npm run test:e2e` | 51 browser checks in real Chrome (see below) |
 | `node scripts/import-check.js` | verifies every relative import matches the file's exact on-disk casing (catches bugs that only appear on Linux) |
 
 ## What the UI does
@@ -65,7 +65,7 @@ docker run -d --name e2e-mysql -e MYSQL_ROOT_PASSWORD=secret -e MYSQL_DATABASE=s
 E2E_DB_HOST=127.0.0.1 E2E_DB_PORT=33057 E2E_DB_USER=root E2E_DB_PASSWORD=secret E2E_DB_NAME=scratch npm run test:e2e
 ```
 
-`E2E_ONLY=B,C` runs chosen groups (A desktop, B layout, C phone, D mic, E API, F accessibility). The run deletes only the chats it created and saves screenshots to `e2e/screenshots/` (git-ignored).
+`E2E_ONLY=B,C` runs chosen groups (A desktop, B layout, C phone, D mic, E API, F accessibility, G slow font host). The run deletes only the chats it created and saves screenshots to `e2e/screenshots/` (git-ignored).
 
 `e2e/live-smoke.mjs` is a separate **opt-in** check against your real backend, database and Gemini key. It spends exactly two real model calls and leaves one clearly named chat ("QA live check (safe to delete)…") in the database:
 

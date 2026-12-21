@@ -178,7 +178,7 @@ async function main() {
   browser = await puppeteer.launch({ executablePath: findChrome(), headless: true, args: ['--disable-gpu', ...(process.env.CI ? ['--no-sandbox'] : [])] })
   await browser.defaultBrowserContext().overridePermissions(WEB, ['clipboard-read', 'clipboard-write'])
 
-  // E2E_ONLY=B,C runs just those groups (A desktop flows, B layout matrix, C phone, D mic, E api, F axe)
+  // E2E_ONLY=B,C runs just those groups (A desktop flows, B layout matrix, C phone, D mic, E api, F axe, G slow fonts)
   const only = process.env.E2E_ONLY?.split(',').map((s) => s.trim().toUpperCase())
   const wants = (group) => !only || only.includes(group)
   if (wants('A')) await desktopFunctional()
@@ -187,6 +187,7 @@ async function main() {
   if (wants('D')) await microphone()
   if (wants('E')) await apiSecurity()
   if (wants('F')) await accessibility()
+  if (wants('G')) await slowFonts()
   if (!only) await consoleHealth()
 }
 
@@ -532,6 +533,33 @@ async function desktopFunctional() {
   }, { page })
 
   await page.screenshot({ path: `${SHOTS}/desktop-1440.png` })
+  await page.close()
+}
+
+// ------------------------------------------------------------------------------------------ G: slow third parties
+async function slowFonts() {
+  console.log('\n[G] Slow or unreachable font host')
+  const page = await browser.newPage()
+  await page.setRequestInterception(true)
+  let release
+  const held = new Promise((resolve) => (release = resolve))
+  let fontRequests = 0
+  page.on('request', async (request) => {
+    if (!request.url().includes('fonts.googleapis.com')) return request.continue()
+    fontRequests += 1
+    await held
+    await request.respond({ status: 200, contentType: 'text/css', body: '/* font css */' }).catch(() => {})
+  })
+  await check('G01', 'the app is usable while Google Fonts never answers, and the font is applied once it does', async () => {
+    page.goto(WEB).catch(() => {})
+    await page.waitForSelector(BOX, { timeout: 5000 })
+    assert.equal(fontRequests, 1, 'the font stylesheet should have been requested (and still be pending)')
+    const media = () => page.$eval('link[rel="stylesheet"][href*="fonts.googleapis.com"]', (link) => link.media)
+    assert.equal(await media(), 'print')
+    release()
+    await page.waitForFunction(() => document.querySelector('link[rel="stylesheet"][href*="fonts.googleapis.com"]').media === 'all', { timeout: 5000 })
+  }, { page })
+  release()
   await page.close()
 }
 

@@ -101,7 +101,7 @@ cd chatgpt-clone-backend  && npm test                  # 91 tests, no database o
 cd chatgpt-clone-frontend && npm run check             # lint + 119 tests + production build
 ```
 
-Real-MySQL integration tests and the browser end-to-end suite (50 checks, real Chrome) need a **disposable** MySQL database — see the two package READMEs and `TESTING_REPORT.md`. Nothing in the test tooling touches your normal database unless you point it there.
+Real-MySQL integration tests and the browser end-to-end suite (51 checks, real Chrome) need a **disposable** MySQL database — see the two package READMEs and `TESTING_REPORT.md`. Nothing in the test tooling touches your normal database unless you point it there.
 
 ## Production build and deployment notes
 
